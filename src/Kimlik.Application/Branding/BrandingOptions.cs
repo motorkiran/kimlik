@@ -29,4 +29,10 @@ public sealed class BrandingOptions
     /// <c>ui_locales</c>.
     /// </summary>
     public Uri? PrivacyUrl { get; set; }
+
+    /// <summary>
+    /// Absolute URL of the application that people come from. Their account page links back to it, with the page's language
+    /// as <c>ui_locales</c>.
+    /// </summary>
+    public Uri? HomeUrl { get; set; }
 }

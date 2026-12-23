@@ -1,7 +1,17 @@
 @page "/account"
 @model ProfileModel
+@using Kimlik.Application.Branding
+@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.Extensions.Options
+@inject IOptionsMonitor<BrandingOptions> Branding
 @{
     ViewData["Title"] = L["Your account"];
+    var branding = Branding.CurrentValue;
+}
+
+@if (branding.HomeUrl is { } homeUrl)
+{
+    <p class="back"><a href="@QueryHelpers.AddQueryString(homeUrl.AbsoluteUri, "ui_locales", CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)" id="home">@L["Back to {0}", branding.ProductName]</a></p>
 }
 
 <h1 id="page-title">@L["Your account"]</h1>

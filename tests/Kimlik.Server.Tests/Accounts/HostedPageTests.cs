@@ -125,12 +125,29 @@ public sealed class HostedPageTests(KimlikServerFixture server)
         link.GetAttribute("href").ShouldBe("https://example.com/privacy?from=id&ui_locales=tr");
     }
 
-    [Fact]
-    public async Task PrivacyNotice_ThatIsNotAWebAddress_StopsKimlikFromStarting()
+    [Theory]
+    [InlineData("PrivacyUrl")]
+    [InlineData("HomeUrl")]
+    public async Task LinkThatIsNotAWebAddress_StopsKimlikFromStarting(string setting)
     {
-        await using var kimlik = With("Kimlik:Branding:PrivacyUrl", "javascript:alert(1)");
+        await using var kimlik = With($"Kimlik:Branding:{setting}", "javascript:alert(1)");
 
-        Should.Throw<OptionsValidationException>(() => kimlik.CreateClient()).Message.ShouldContain("PrivacyUrl");
+        Should.Throw<OptionsValidationException>(() => kimlik.CreateClient()).Message.ShouldContain(setting);
+    }
+
+    [Fact]
+    public async Task AccountPage_LinksBackToTheApplication()
+    {
+        await using var kimlik = With("Kimlik:Branding:HomeUrl", "https://example.com/account");
+        using var browser = new Browser(kimlik);
+        var user = await server.CreateUserAsync();
+        (await browser.SignInAsync(user.Email, user.Password)).Dispose();
+
+        var page = await browser.GetPageAsync("/account");
+
+        var link = page.Document.GetElementById("home")!;
+        link.TextContent.ShouldBe("Back to Kimlik");
+        link.GetAttribute("href").ShouldBe("https://example.com/account?ui_locales=en");
     }
 
     private WebApplicationFactory<Program> WithStylesheet(string path) => With("Kimlik:Branding:StylesheetPath", path);

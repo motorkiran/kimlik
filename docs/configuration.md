@@ -141,6 +141,7 @@ A CAPTCHA on the forms bots go for ([design §10.10](design.md#1010-bot-protecti
 | `Kimlik:Branding:LogoUrl` | | An image shown at the top of the hosted pages instead of the product name. |
 | `Kimlik:Branding:PrimaryColor` | `#4f46e5` | The accent color of the hosted pages and emails. |
 | `Kimlik:Branding:StylesheetPath` | | A CSS file that the hosted pages load after their own styles, such as `/config/kimlik.css` mounted into the container. It must exist when Kimlik starts; Kimlik reads it once, so a change takes a restart, and serves it itself, so the content security policy allows it. |
+| `Kimlik:Branding:HomeUrl` | | The application that people come from. Their account page links back to it with the page's language in `ui_locales`. |
 | `Kimlik:Branding:PrivacyUrl` | | The privacy notice, linked at the foot of the hosted pages with the page's language in `ui_locales`. |
 
 ## Sign-in with other providers
