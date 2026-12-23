@@ -68,6 +68,9 @@ internal static class OidcServiceCollectionExtensions
 
                 options.RegisterScopes(Scopes.OpenId, Scopes.Profile, Scopes.Email, Scopes.Phone, Scopes.OfflineAccess);
 
+                // Apps can send people straight to the sign-up form (Initiating User Registration via OpenID Connect 1.0).
+                options.RegisterPromptValues(Pages.Connect.AuthorizeModel.CreatePrompt);
+
                 // Access tokens are plain signed JWTs (RFC 9068) so any resource server can validate them.
                 options.DisableAccessTokenEncryption();
 

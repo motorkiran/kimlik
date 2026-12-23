@@ -46,6 +46,7 @@
     private string? _subjectId;
     private string? _actorId;
     private string? _nextCursor;
+    private int _loads;
 
     protected override Task OnInitializedAsync() => ReloadAsync();
 
@@ -58,8 +59,16 @@
 
     private async Task LoadMoreAsync()
     {
+        var load = ++_loads;
         var query = new ListAuditEventsQuery(Blank(_action), null, Blank(_actorId), null, Blank(_subjectId), null, null, null, _nextCursor, null);
         var page = await Operations.RunAsync<ListAuditEventsHandler, Result<Page<AuditEventResponse>>>(SystemPermissions.AuditRead, handler => handler.HandleAsync(query, Aborted));
+
+        // A newer load, such as for another search, replaced this one while it ran.
+        if (load != _loads)
+        {
+            return;
+        }
+
         if (page.IsSuccess)
         {
             _events.AddRange(page.Value.Items);

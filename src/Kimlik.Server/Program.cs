@@ -13,6 +13,12 @@ using Kimlik.Server.SocialLogin;
 using Kimlik.Server.Ui;
 using Microsoft.Extensions.Options;
 
+// Only asks the instance that already runs, so it needs none of the configuration below.
+if (args is ["healthcheck", ..])
+{
+    return await HealthCheckCommand.RunAsync(args is [_, var address, ..] ? address : null);
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Settings changed at runtime sit between the configuration files and the environment (ADR 0002).
@@ -42,7 +48,7 @@ app.Services.GetRequiredService<IStartupValidator>().Validate();
 if (args is ["migrate", ..])
 {
     await app.Services.PrepareDatabaseAsync();
-    return;
+    return 0;
 }
 
 if (app.Services.GetRequiredService<IOptions<DatabaseOptions>>().Value.MigrateOnStartup)
@@ -94,3 +100,4 @@ if (adminPanel)
 }
 
 await app.RunAsync();
+return 0;

@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # New advisories break the build without a commit: the NuGet audit reports them as errors. Every morning finds them.
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -50,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -58,6 +62,9 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: Audit the dependencies
+        run: npm audit --audit-level=high
 
       # The API types are generated from the OpenAPI document that the .NET tests keep current.
       - name: Check the API types

@@ -37,6 +37,22 @@ public sealed class AccountEmailTests(KimlikServerFixture server)
     }
 
     [Fact]
+    public async Task SignUp_WithoutNames_NeitherShowsNorAcceptsThem()
+    {
+        await using var kimlik = server.WithWebHostBuilder(builder => builder.UseSetting("Kimlik:Accounts:NamesAtSignUp", "false"));
+        var email = $"no-name-{Guid.NewGuid():N}@example.com";
+        using var browser = new Browser(kimlik);
+        (await browser.GetPageAsync("/signup")).Document.QuerySelector("[name='Input.GivenName']").ShouldBeNull();
+
+        // Somebody sends them anyway, to put a text of their own into the email.
+        await SignUpAsync(browser, email);
+
+        var message = await server.Emails.WaitForAsync(email, "Confirm your email address");
+        message.TextBody.ShouldNotContain("Grace");
+        message.HtmlBody.ShouldNotContain("Grace");
+    }
+
+    [Fact]
     public async Task SignUp_WithTakenAddress_TellsTheOwnerByEmail()
     {
         var owner = await server.CreateUserAsync();

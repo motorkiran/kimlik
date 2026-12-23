@@ -81,7 +81,7 @@ public sealed class SignInModel(
     {
         // Only the address matters here, not the password field.
         ModelState.Clear();
-        if (Input.Email is not { Length: > 0 } email || !new EmailAddressAttribute().IsValid(email))
+        if (Input.Email is not { Length: > 0 and <= SignInInput.EmailMaximumLength } email || !new EmailAddressAttribute().IsValid(email))
         {
             return RedirectToPage("/SignInSso", new { ReturnUrl });
         }
@@ -105,7 +105,7 @@ public sealed class SignInModel(
             return Page();
         }
 
-        if (Input.Email is not { Length: > 0 } email || !new EmailAddressAttribute().IsValid(email))
+        if (Input.Email is not { Length: > 0 and <= SignInInput.EmailMaximumLength } email || !new EmailAddressAttribute().IsValid(email))
         {
             ModelState.AddModelError("Input.Email", localizer["Enter a valid email address."]);
             return Page();
@@ -265,8 +265,12 @@ public sealed class SignInModel(
 
 public sealed class SignInInput
 {
+    /// <summary>No account has a longer address, and looking one up costs time that grows with its length.</summary>
+    internal const int EmailMaximumLength = 256;
+
     [Required(ErrorMessage = "Enter your email address.")]
     [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [StringLength(EmailMaximumLength, ErrorMessage = "Use at most {1} characters.")]
     [Display(Name = "Email")]
     public string Email { get; set; } = string.Empty;
 

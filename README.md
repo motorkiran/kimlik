@@ -6,7 +6,7 @@
 
 Kimlik ("identity" in Turkish) is an open-source, self-hosted identity and access management server for developers: a standards-compliant OpenID Connect provider with users, organizations, roles and permissions, plans and entitlements, multi-factor authentication, API keys and webhooks. It is one ASP.NET Core application and a PostgreSQL database, licensed under Apache 2.0.
 
-> **Status:** Kimlik covers the scope of its [design](docs/design.md) and is tested end to end in CI, but it is young: it has not run in production yet, and until 1.0, minor versions may change its APIs. The latest release is [0.7.0](https://github.com/motorkiran/kimlik/releases/latest); the [changelog](CHANGELOG.md) says what each release brought, and what the main branch has since.
+> **Status:** Kimlik covers the scope of its [design](docs/design.md) and is tested end to end in CI, but it is young: until 1.0, minor versions may change its APIs, so pin a version and read the changelog before you move to another. The latest release is [0.8.0](https://github.com/motorkiran/kimlik/releases/latest); the [changelog](CHANGELOG.md) says what each release brought, and what the main branch has since.
 
 ## What it does
 
@@ -15,7 +15,7 @@ Kimlik ("identity" in Turkish) is an open-source, self-hosted identity and acces
 - **Access.** Global and organization roles that become `permissions` in tokens, organizations with invitations and an active organization per token, and API keys for users and organizations.
 - **Plans.** Features, limits, add-ons, per-customer overrides and usage metering, fed by your billing system through the API, so that APIs gate features with the `plan` claim and the SDK.
 - **Operations.** A REST Management and Account API with an OpenAPI document, a provisioning file for configuration as code, webhooks (Standard Webhooks), an audit log, an admin panel with impersonation, personal data export, OpenTelemetry, a container image and a Helm chart.
-- **SDKs.** `Kimlik.AspNetCore` and `Kimlik.Client` for .NET, `@kimlik/node` for Node.js backends, and `@kimlik/elements`, web components for organization management in your own pages. Until the names are reserved on NuGet and npm, each release carries them as packages.
+- **SDKs.** `Kimlik.AspNetCore` and `Kimlik.Client` for .NET, `@kimlik/node` for Node.js backends, and `@kimlik/elements`, web components for organization management in your own pages. The .NET packages are on NuGet; each release carries the JavaScript ones as tarballs until they are on npm.
 
 ## Documentation
 
@@ -32,7 +32,12 @@ Kimlik ("identity" in Turkish) is an open-source, self-hosted identity and acces
 
 ## Use Kimlik from .NET
 
-The packages are not on NuGet yet; until they are, reference the projects in [`sdk/`](sdk), as the [sample API](samples/Invoices.Api) does.
+```bash
+dotnet add package Kimlik.AspNetCore   # protects APIs; brings Kimlik.Client with it
+dotnet add package Kimlik.Client       # only calls the Management API
+```
+
+They need .NET 10. Keep them at the version of your Kimlik server or older.
 
 Protect an API with `Kimlik.AspNetCore`: it validates Kimlik access tokens for the API's audience and checks permissions.
 

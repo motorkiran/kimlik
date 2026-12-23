@@ -89,6 +89,27 @@ public sealed class AuthorizationCodeFlowTests(KimlikServerFixture server)
     }
 
     [Fact]
+    public async Task PromptCreate_TakesNewPeopleToSignUp_AndTheRequestGoesOnOnceTheyAreSignedIn()
+    {
+        var client = await server.CreateWebClientAsync();
+        var user = await server.CreateUserAsync();
+        using var browser = new Browser(server);
+        var request = new AuthorizationRequest(client.ClientId) { Prompt = "create", Extra = new Dictionary<string, string> { ["ui_locales"] = "tr" } };
+
+        using var response = await browser.GetAsync(request.Url);
+        var signUp = response.Headers.Location!.ToString();
+        signUp.ShouldStartWith("/signup?returnUrl=%2Fconnect%2Fauthorize");
+        (await browser.GetPageAsync(signUp)).Text.ShouldContain("Hesap oluştur");
+
+        using var signIn = await browser.SignInAsync(user.Email, user.Password);
+        using var again = await browser.GetAsync(request.Url);
+        AuthorizationRequest.ReadCallback(again).ShouldContainKey("code");
+
+        var discovery = await (await browser.GetAsync("/.well-known/openid-configuration")).ReadJsonAsync();
+        discovery.GetProperty("prompt_values_supported").EnumerateArray().Select(value => value.GetString()).ShouldContain("create");
+    }
+
+    [Fact]
     public async Task RequestWithoutPkce_IsRefused_ByAClientThatRequiresIt()
     {
         var client = await server.CreateWebClientAsync();
