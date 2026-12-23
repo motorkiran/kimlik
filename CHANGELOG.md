@@ -9,8 +9,10 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 - DPoP (RFC 9449). A token request with a proof gets an access token bound to the client's key, and the refresh tokens of public clients are bound too. `dpop_jkt`, or a proof with a pushed authorization request, binds the authorization code, and `requireDpop` makes a client send proofs with every token request. Kimlik's API and UserInfo take bound tokens as `Authorization: DPoP` with a proof, and refuse them as bearer tokens. Proofs are used once, across instances.
 - DPoP in the SDKs. `Kimlik.AspNetCore` and `@kimlik/node` take bound tokens with a proof for the request, and refuse them as bearer tokens; `kimlikMiddleware` takes the API's `publicUrl` for proofs behind a proxy. `@kimlik/elements` sends DPoP tokens with proofs from a `dpopProof` function the page gives it.
 
+
 ### Security
 
+- .NET 10.0.16 packages, for CVE-2026-133289 and CVE-2026-136581 in ASP.NET Core Identity: crafted input on the public forms, and passkeys, could tie up an instance. Microsoft.Bcl.Cryptography is pinned to 10.0.16 for CVE-2026-128145. Run the image on .NET 10.0.16 or newer, since the runtime carries the same fixes.
 - OpenIddict 7.8.0. It no longer logs the raw responses of providers on errors, which can hold tokens. Responses from SSO and social login providers are decompressed from gzip and deflate only: Brotli stays off whatever runtime Kimlik runs on, for CVE-2026-111497.
 
 ## [0.7.0] - 2026-11-06
