@@ -4,21 +4,36 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-24
+
+Security updates, the .NET packages on NuGet, and DPoP. **Upgrade every installation of 0.7.0 or earlier**: requests without a sign-in can tie those up. Sessions, tokens and keys survive the upgrade, and 0.7.0 still runs on an upgraded database.
+
 ### Added
 
+- `Kimlik.AspNetCore`, `Kimlik.Client` and `Kimlik.Contracts` are published on NuGet.
 - DPoP (RFC 9449). A token request with a proof gets an access token bound to the client's key, and the refresh tokens of public clients are bound too. `dpop_jkt`, or a proof with a pushed authorization request, binds the authorization code, and `requireDpop` makes a client send proofs with every token request. Kimlik's API and UserInfo take bound tokens as `Authorization: DPoP` with a proof, and refuse them as bearer tokens. Proofs are used once, across instances.
 - DPoP in the SDKs. `Kimlik.AspNetCore` and `@kimlik/node` take bound tokens with a proof for the request, and refuse them as bearer tokens; `kimlikMiddleware` takes the API's `publicUrl` for proofs behind a proxy. `@kimlik/elements` sends DPoP tokens with proofs from a `dpopProof` function the page gives it.
 - `prompt=create` (Initiating User Registration via OpenID Connect 1.0) takes people who are not signed in to the sign-up form.
 - `Kimlik:Branding:PrivacyUrl` links the privacy notice at the foot of the hosted pages, and `Kimlik:Branding:HomeUrl` links from the account page back to the application.
 - `Kimlik:Accounts:NamesAtSignUp`. Off, the sign-up form neither shows nor accepts names.
+- The `healthcheck` command, for the health checks of Docker, Podman and Compose: `dotnet /app/Kimlik.Server.dll healthcheck` succeeds while the instance is ready. The image has no shell or `curl` to write one with.
 
 ### Security
 
-- .NET 10.0.16 packages, for CVE-2026-133289 and CVE-2026-136581 in ASP.NET Core Identity: crafted input on the public forms, and passkeys, could tie up an instance. Microsoft.Bcl.Cryptography is pinned to 10.0.16 for CVE-2026-128145. Run the image on .NET 10.0.16 or newer, since the runtime carries the same fixes.
+- The image runs .NET 10.0.16, and the packages are updated with it, for CVE-2026-133289, CVE-2026-136581, CVE-2026-136568 and CVE-2026-128145: crafted input, on the public forms among others, could tie up an instance. An image you build yourself needs .NET 10.0.16 or newer too.
+- The sign-in forms refuse addresses longer than 256 characters before looking them up, as the other forms already did.
 - An account gets at most ten emails of a kind a day. The limit of one a minute alone let anybody send somebody 1,440 a day through the public forms.
 - OpenIddict 7.10.1, for GHSA-46m5-h4wg-43f6 and GHSA-7rcv-637m-gmc3: a refresh or code redemption running at the very moment token reuse was detected could keep its tokens. The reuse now revokes the whole sign-in, so the app signs the person in again.
 - ITfoxtec.Identity.Saml2 4.23.1, for security fixes in how SAML responses and their parameters are read.
 - OpenIddict 7.8.0 and later no longer log the raw responses of providers on errors, which can hold tokens. Responses from SSO and social login providers are decompressed from gzip and deflate only: Brotli stays off whatever runtime Kimlik runs on, for CVE-2026-111497.
+
+### Fixed
+
+- Searching or filtering in the admin panel before the first list had arrived mixed the two results.
+
+### Changed
+
+- .NET 10.0.16 servicing, OpenIddict 7.10.1, IdentityModel 8.25, ITfoxtec.Identity.Saml2 4.23.1, Npgsql 10.0.4 and OpenTelemetry 1.22, with other patch updates.
 
 ## [0.7.0] - 2026-11-06
 

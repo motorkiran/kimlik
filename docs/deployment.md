@@ -12,7 +12,7 @@ Kimlik is one ASP.NET Core application and a PostgreSQL database. This guide cov
 
 ## The image
 
-Each release publishes an image for amd64 and arm64: `ghcr.io/motorkiran/kimlik:<version>`, such as `ghcr.io/motorkiran/kimlik:0.7.0`. It is a chiseled Ubuntu image that runs as a non-root user and listens on port 8080. Pin a version, and read the [changelog](../CHANGELOG.md) before moving to another.
+Each release publishes an image for amd64 and arm64: `ghcr.io/motorkiran/kimlik:<version>`, such as `ghcr.io/motorkiran/kimlik:0.8.0`. It is a chiseled Ubuntu image that runs as a non-root user and listens on port 8080. Pin a version, and read the [changelog](../CHANGELOG.md) before moving to another.
 
 To build one from source instead:
 
@@ -35,7 +35,7 @@ docker run -d --name kimlik -p 8080:8080 \
   -e Kimlik__Bootstrap__AdminEmail=you@example.com \
   -e Kimlik__Bootstrap__AdminPassword=… \
   -e ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
-  ghcr.io/motorkiran/kimlik:0.7.0
+  ghcr.io/motorkiran/kimlik:0.8.0
 ```
 
 On the first start Kimlik creates its tables, its signing and encryption keys and the bootstrap administrator. Sign in at `https://id.example.com/admin`: administrators set up two-factor authentication first. Then remove the bootstrap password from the configuration.
@@ -68,6 +68,16 @@ By default Kimlik migrates the database at startup, under a PostgreSQL advisory 
 docker run --rm -e ConnectionStrings__Kimlik=… -e Kimlik__Security__MasterKey=… -e Kimlik__Server__PublicUrl=… kimlik:latest migrate
 ```
 
+## Upgrading
+
+1. Read the [changelog](../CHANGELOG.md) from your version on; until 1.0, minor versions may break compatibility.
+2. Back up the database.
+3. Start the new image. It migrates the database, and is ready once `/health/ready` answers 200. Sessions, tokens and keys survive.
+
+To go back, start the old image again. If it does not run on the migrated database, restore the backup first.
+
+Security fixes come only in new releases, some of them because the .NET runtime in the image was updated. Watch the repository's releases on GitHub (**Watch**, **Custom**, **Releases**), so that you hear of them.
+
 ## Several instances
 
 Instances share everything through PostgreSQL: Data Protection keys, token keys, the outbox and webhook deliveries. Background work (key rotation, subscription expiry, token pruning, audit retention, email and webhook delivery) is safe to run on every instance; locks make sure each job runs once.
@@ -80,6 +90,15 @@ Rate limits are kept per instance, so with *n* instances a client can make up to
 
 - `GET /health/live` answers while the process runs.
 - `GET /health/ready` answers once the database is reachable and the token keys are loaded; route traffic only to ready instances.
+- `dotnet /app/Kimlik.Server.dll healthcheck` asks the instance in the same container for `/health/ready` and answers with its exit code. The image has no shell or `curl`, so use it for the health checks of Docker, Podman and Compose. It takes the port from `ASPNETCORE_HTTP_PORTS`; give the address, such as `http://127.0.0.1:9000/`, if Kimlik listens elsewhere.
+
+  ```yaml
+  healthcheck:
+    test: ["CMD", "dotnet", "/app/Kimlik.Server.dll", "healthcheck"]
+    interval: 30s
+    timeout: 10s
+    start_period: 60s
+  ```
 - Set `OTEL_EXPORTER_OTLP_ENDPOINT` to export traces, metrics and logs to an OpenTelemetry Collector.
 
 ## Backups and recovery

@@ -274,6 +274,8 @@ App ── Bearer access_token ────────────────�
 Orders API validates the JWT locally using cached JWKS keys.
 ```
 
+With `prompt=create` (Initiating User Registration via OpenID Connect 1.0), people who are not signed in go to the sign-up form instead of the sign-in page.
+
 ### 5.3 Switching the active organization
 
 - **Standard:** re-authorize with `organization=<id or slug>` and `prompt=none`. The existing SSO session is reused.
@@ -1106,7 +1108,7 @@ Apps that want organization management inside their own pages, instead of linkin
 - **Bootstrap:** `Kimlik__Bootstrap__AdminEmail` and `Kimlik__Bootstrap__AdminPassword` create the first administrator once, if no administrator exists yet. Under the default policy, this administrator enrolls MFA at first sign-in.
 - **Migrations:** applied at startup by default. EF Core takes a database lock while migrating, so instances that start together do not apply migrations twice. For controlled deployments they can run separately with the `migrate` command.
 - **Reverse proxy:** forwarded headers are configured for TLS termination. The public issuer URL is set explicitly in configuration.
-- **Health:** `/health/live` and `/health/ready`.
+- **Health:** `/health/live` and `/health/ready`. The `healthcheck` command asks the instance in the same container for its readiness, because container engines check health by running a command and the image has no shell.
 - **Scaling:** add instances. Configure Redis for a shared cache, and sticky sessions for the admin panel.
 - **Backups:** PostgreSQL backups are the operator's responsibility. Back up the master key separately, because encrypted data cannot be recovered without it.
 
@@ -1217,7 +1219,7 @@ Each milestone is independently shippable. The admin panel grows alongside the f
 | **M31: Organization components** | Web components that put organization management inside apps' own pages, calling the Account API with tokens for the `kimlik.organizations` scope ([§12.7](#127-organization-components-kimlikelements)) | An app's page lists the user's organizations, invites a member and changes their roles through the components, which show only what the user may do; tokens for the scope reach no other endpoint, in server and component tests ✅ |
 | **M32: Certification readiness** | What the OpenID Foundation's Basic, Form Post, Config, RP-Initiated Logout and Back-Channel Logout OP plans test, and what a run needs ([§8.12](#812-openid-certification)) | The plans' checks pass against the test server in CI, and `conformance/` sets up a run of the suite ✅ (M31 and M32 released as v0.6.0, 2026-10-14) |
 | **M33: Helm chart** | A chart that installs Kimlik on Kubernetes against the operator's PostgreSQL ([§13](#13-deployment-and-operations)) | The chart passes `helm lint --strict` and renders with every example of values, in CI; its pod settings were tried with the image under Podman ✅ (released as v0.7.0, 2026-11-06) |
-| **M34: DPoP** | Tokens bound to clients' keys (RFC 9449), at the token endpoint, Kimlik's API and UserInfo, in the SDKs, and required per client ([§8.13](#813-dpop)) | A client gets bound tokens and uses them with proofs, and a bound token without a proof by its key, or a proof used twice, is refused, in end-to-end tests ✅ |
+| **M34: DPoP** | Tokens bound to clients' keys (RFC 9449), at the token endpoint, Kimlik's API and UserInfo, in the SDKs, and required per client ([§8.13](#813-dpop)) | A client gets bound tokens and uses them with proofs, and a bound token without a proof by its key, or a proof used twice, is refused, in end-to-end tests ✅ (released as v0.8.0, 2026-12-24) |
 
 ---
 
@@ -1225,7 +1227,7 @@ Each milestone is independently shippable. The admin panel grows alongside the f
 
 ### 17.1 Open questions
 
-1. **Names and namespaces.** The GitHub organization, reserving the `Kimlik.*` package ID prefix on NuGet, the npm names of the JavaScript packages (`@kimlik/node` and `@kimlik/elements` while unpublished), and the documentation domain.
+1. **Names and namespaces.** The GitHub organization, reserving the `Kimlik.*` package ID prefix on NuGet, where the packages are since 0.8.0, the npm names of the JavaScript packages (`@kimlik/node` and `@kimlik/elements` while unpublished), and the documentation domain.
 2. **Hosted UI customization.** The MVP offers theming through configuration. Are template overrides needed early?
 3. **Defaults.** Should registration default to open or invite-only? Should any user be able to create organizations, or only admins?
 4. **Network separation.** Should the Management API and admin panel be bindable to a separate port, so they can be exposed internally only?
