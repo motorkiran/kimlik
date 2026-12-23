@@ -28,10 +28,21 @@ You can create permissions, roles and clients in the admin panel. A file is easi
 {
   "$schema": "https://raw.githubusercontent.com/motorkiran/kimlik/main/docs/schemas/provisioning.schema.json",
   "permissions": [{ "key": "invoices:read" }, { "key": "invoices:write" }],
-  "roles": [{ "key": "billing-service", "name": "Billing service", "permissions": ["invoices:read"] }],
-  "apiResources": [{ "scope": "invoices", "audience": "invoices-api", "displayName": "Manage your invoices" }],
+  "roles": [
+    { "key": "billing-service", "name": "Billing service", "permissions": ["invoices:read"] }
+  ],
+  "apiResources": [
+    { "scope": "invoices", "audience": "invoices-api", "displayName": "Manage your invoices" }
+  ],
   "clients": [
-    { "clientId": "billing-worker", "displayName": "Billing worker", "type": "service", "scopes": ["invoices"], "roles": ["billing-service"], "clientSecret": "${Billing:WorkerSecret}" }
+    {
+      "clientId": "billing-worker",
+      "displayName": "Billing worker",
+      "type": "service",
+      "scopes": ["invoices"],
+      "roles": ["billing-service"],
+      "clientSecret": "${Billing:WorkerSecret}"
+    }
   ]
 }
 ```
@@ -77,8 +88,10 @@ builder.Services.AddKimlik(options =>
 });
 
 var app = builder.Build();
-app.MapGet("/invoices", (KimlikUser caller) => new { caller.Subject, caller.Permissions }).RequirePermission("invoices:read");
-app.MapPost("/invoices", () => Results.NoContent()).RequirePermission("invoices:write");
+app.MapGet("/invoices", (KimlikUser caller) => new { caller.Subject, caller.Permissions })
+    .RequirePermission("invoices:read");
+app.MapPost("/invoices", () => Results.NoContent())
+    .RequirePermission("invoices:write");
 app.Run();
 ```
 
@@ -95,12 +108,17 @@ TOKEN=$(curl -s http://localhost:8080/connect/token \
   -u billing-worker:a-development-secret-of-32-characters \
   -d grant_type=client_credentials -d scope=invoices | jq -r .access_token)
 
-curl -i http://localhost:5100/invoices                                            # 401: no token
-curl -i http://localhost:5100/invoices -H "Authorization: Bearer $TOKEN"          # 200
-curl -i -X POST http://localhost:5100/invoices -H "Authorization: Bearer $TOKEN"  # 403: the worker may only read
+# 401: no token
+curl -i http://localhost:5100/invoices
+
+# 200: the worker may read
+curl -i http://localhost:5100/invoices -H "Authorization: Bearer $TOKEN"
+
+# 403: but not write
+curl -i -X POST http://localhost:5100/invoices -H "Authorization: Bearer $TOKEN"
 ```
 
-The API checked the token by itself, with the signing keys Kimlik publishes. Tick `invoices:write` for the role under **Roles** in the admin panel, get a new token, and the last call answers 204.
+The API checked the token by itself, with the signing keys Kimlik publishes. Tick `invoices:write` for the role under [Roles](http://localhost:8080/admin/roles) in the admin panel, get a new token, and the last call answers 204.
 
 ## Next
 

@@ -78,7 +78,7 @@ flowchart LR
     apis["Your APIs"]
     kimlik["<b>Kimlik</b>"]
     db[("PostgreSQL")]
-    idp["Google, Microsoft Entra ID,<br>Okta and others"]
+    idp["Google, Microsoft,<br>Okta and others"]
 
     apps -- "sign-in, tokens" --> kimlik
     apps -- "access token" --> apis
@@ -105,20 +105,24 @@ builder.Services.AddKimlik(options =>
 });
 
 app.MapGet("/invoices", (KimlikUser caller) => ...).RequirePermission("invoices:read");
-app.MapGet("/invoices/export", ...).RequireFeature("export_pdf");   // with AddKimlikEntitlements()
+app.MapGet("/invoices/export", ...).RequireFeature("export_pdf");
 ```
 
-`Kimlik.Client` manages users, roles and clients from a backend, and `KimlikWebhook` checks incoming webhooks. The packages need .NET 10; keep them at the version of your Kimlik server or older. The [SDK guide](docs/sdks.md#net) has the details, with API keys and DPoP.
+`RequireFeature` asks for a plan that has the feature, and needs `AddKimlikEntitlements()`. `Kimlik.Client` manages users, roles and clients from a backend, and `KimlikWebhook` checks incoming webhooks. The packages need .NET 10; keep them at the version of your Kimlik server or older. The [SDK guide](docs/sdks.md#net) has the details, with API keys and DPoP.
 
 ## Use Kimlik from Node.js
 
 ```js
 import { createKimlik, kimlikMiddleware, requirePermission } from "@kimlik/node";
 
-const kimlik = createKimlik({ authority: "https://id.example.com/", audience: "invoices-api" });
+const kimlik = createKimlik({
+  authority: "https://id.example.com/",
+  audience: "invoices-api",
+});
 
-app.get("/invoices", kimlikMiddleware(kimlik), requirePermission("invoices:read"), (req, res) => {
-  res.json({ caller: req.kimlik.userId, organization: req.kimlik.organizationId });
+app.use(kimlikMiddleware(kimlik));
+app.get("/invoices", requirePermission("invoices:read"), (req, res) => {
+  res.json({ caller: req.kimlik.userId });
 });
 ```
 
