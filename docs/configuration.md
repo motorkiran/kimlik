@@ -34,7 +34,7 @@ A value changed at runtime is stored in the database. It overrides `appsettings.
 | `Kimlik:Server:RequireHttps` | `true` | Refuses plain HTTP, and tells browsers to keep to HTTPS for a year (`Strict-Transport-Security`, without subdomains). Turn it off only for local development; behind a proxy that terminates TLS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` instead. |
 | `Kimlik:Admin:Enabled` | `true` | Whether this instance serves the admin panel under `/admin`. |
 | `Kimlik:Database:MigrateOnStartup` | `true` | Applies migrations, the bootstrap administrator and the provisioning file at startup. Turn it off to run `kimlik migrate` as a deployment step instead. |
-| `Kimlik:Provisioning:FilePath` | | A provisioning file to apply whenever the database is prepared. See the README. |
+| `Kimlik:Provisioning:FilePath` | | A provisioning file to apply whenever the database is prepared; see [provisioning.md](provisioning.md). |
 
 ## Bootstrap
 
@@ -146,7 +146,7 @@ A CAPTCHA on the forms bots go for ([design §10.10](design.md#1010-bot-protecti
 
 ## Sign-in with other providers
 
-A provider is offered on the sign-in page once its client ID is set. Register `{PublicUrl}/signin/external/callback/{provider}` with it as the redirect URI, where `{provider}` is `google`, `microsoft`, `apple` or `github`.
+[sign-in.md](sign-in.md) explains how this works for people who already have an account. A provider is offered on the sign-in page once its client ID is set. Register `{PublicUrl}/signin/external/callback/{provider}` with it as the redirect URI, where `{provider}` is `google`, `microsoft`, `apple` or `github`.
 
 | Setting | Description |
 |---|---|
@@ -162,7 +162,7 @@ A provider is offered on the sign-in page once its client ID is set. Register `{
 
 | Setting | Default | Description |
 |---|---|---|
-| `Kimlik:Interactions:LoginUrl` | | A sign-in page of your own. Authorization requests that need a sign-in go there with a `login_challenge` instead of to the hosted sign-in page; see the README. |
+| `Kimlik:Interactions:LoginUrl` | | A sign-in page of your own. Authorization requests that need a sign-in go there with a `login_challenge` instead of to the hosted sign-in page; see [sign-in.md](sign-in.md#sign-in-pages-of-your-own). |
 
 ## Webhooks and the outbox
 

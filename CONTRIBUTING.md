@@ -17,7 +17,7 @@ docker compose up -d                       # PostgreSQL and Mailpit
 dotnet run --project src/Kimlik.Server     # http://localhost:5080
 ```
 
-The [README](README.md#local-development) has the details, and the development administrator's credentials.
+[docs/development.md](docs/development.md) has the details: the development administrator's credentials, running your build as a container, and where things are.
 
 ## Making a change
 

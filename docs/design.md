@@ -1096,7 +1096,7 @@ Apps that want organization management inside their own pages, instead of linkin
 ## 13. Deployment and operations
 
 - **Distribution:** a multi-arch container image on GitHub Container Registry. It runs as non-root on a chiseled base image and is built with the .NET SDK container tooling. SDK packages are published on NuGet.
-- **Compose:** `compose.yaml` at the repository root runs PostgreSQL and Mailpit (a local inbox for development email); its `app` profile adds the Kimlik image.
+- **Compose:** `compose.yaml` at the repository root runs PostgreSQL and Mailpit (a local inbox for development email); its `app` profile adds the released Kimlik image, or the one `KIMLIK_IMAGE` names.
 - **Kubernetes:** a Helm chart in `charts/kimlik`, versioned with Kimlik, which releases attach as a package.
   - **What it installs:** a Deployment, a Service and, when asked, an Ingress, a migration Job and a PodDisruptionBudget. It brings no PostgreSQL: the database is the operator's, as are its backups.
   - **Secrets:** the connection string and the master key come from a Secret, with the SMTP and bootstrap passwords when there are any. Operators name one they made (`secret.existingSecret`), or give the values and let the chart make it, which suits trying it out. The chart never makes up a master key, since a key that is lost with the release takes the installation's data with it.

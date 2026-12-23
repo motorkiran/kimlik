@@ -19,7 +19,11 @@
         <MudButton Href="/signout" Variant="Variant.Text" Color="Color.Inherit">Sign out</MudButton>
     </MudAppBar>
     <MudDrawer @bind-Open="_drawerOpen" Elevation="0" Variant="DrawerVariant.Responsive" ClipMode="DrawerClipMode.Always">
-        <NavMenu />
+        @* The menu shows what the administrator may open, so it waits for the session: it would not render again by itself. *@
+        @if (Session.IsLoaded)
+        {
+            <NavMenu />
+        }
     </MudDrawer>
     <MudMainContent>
         <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">

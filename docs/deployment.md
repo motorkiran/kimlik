@@ -65,7 +65,7 @@ The proxy must pass WebSocket connections on `/_blazor` through, for the admin p
 By default Kimlik migrates the database at startup, under a PostgreSQL advisory lock, so several instances can start at once. To migrate as a separate deployment step instead, set `Kimlik__Database__MigrateOnStartup=false` and run the image with the `migrate` argument before rolling out:
 
 ```bash
-docker run --rm -e ConnectionStrings__Kimlik=… -e Kimlik__Security__MasterKey=… -e Kimlik__Server__PublicUrl=… kimlik:latest migrate
+docker run --rm -e ConnectionStrings__Kimlik=… -e Kimlik__Security__MasterKey=… -e Kimlik__Server__PublicUrl=… ghcr.io/motorkiran/kimlik:0.8.1 migrate
 ```
 
 ## Upgrading

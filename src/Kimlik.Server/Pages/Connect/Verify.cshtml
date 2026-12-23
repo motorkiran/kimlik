@@ -25,7 +25,7 @@ else if (string.IsNullOrEmpty(Model.UserCode) || Model.InvalidCode)
     <form method="get" action="@Request.PathBase/connect/verify" id="enter-code">
         <div class="field">
             <label for="user_code">@L["Code"]</label>
-            <input id="user_code" name="user_code" autocomplete="off" autocapitalize="characters" autofocus required />
+            <input type="text" id="user_code" name="user_code" autocomplete="off" autocapitalize="characters" autofocus required />
         </div>
         <button type="submit" class="button">@L["Continue"]</button>
     </form>

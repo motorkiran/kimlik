@@ -4,6 +4,11 @@
     cursor: pointer;
 }
 
+/* Every page moves the focus to its title for screen readers; it is no control to outline. */
+h1:focus {
+    outline: none;
+}
+
 /* The permission matrix scrolls sideways when there are many roles. */
 .matrix {
     overflow-x: auto;

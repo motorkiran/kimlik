@@ -1,6 +1,8 @@
-# Local development environment (works with Docker Compose and `podman compose`).
-#   docker compose up -d                  PostgreSQL and Mailpit; run Kimlik from your IDE
-#   docker compose --profile app up -d    also runs the Kimlik image (build it first, see README)
+# Kimlik on your machine, for trying it out and for developing it (works with Docker Compose and `podman compose`).
+#   docker compose --profile app up -d    Kimlik on http://localhost:8080, with PostgreSQL and Mailpit
+#   docker compose up -d                  only PostgreSQL and Mailpit; run Kimlik from your IDE
+# KIMLIK_IMAGE picks another image, such as one you built (kimlik:latest).
+# Its keys and passwords are public: production is in docs/deployment.md.
 name: kimlik
 
 services:
@@ -12,7 +14,7 @@ services:
       POSTGRES_PASSWORD: kimlik
     ports:
       # 5433 avoids clashing with a locally installed PostgreSQL.
-      - "${KIMLIK_POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${KIMLIK_POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
@@ -24,11 +26,11 @@ services:
   mailpit:
     image: docker.io/axllent/mailpit:v1.31.4
     ports:
-      - "8025:8025" # web UI
-      - "1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web UI
+      - "127.0.0.1:1025:1025" # SMTP
 
   kimlik:
-    image: kimlik:latest
+    image: ${KIMLIK_IMAGE:-ghcr.io/motorkiran/kimlik:latest}
     profiles: [app]
     depends_on:
       postgres:
@@ -46,8 +48,10 @@ services:
       # Development only: the first administrator of a fresh database.
       Kimlik__Bootstrap__AdminEmail: admin@kimlik.localhost
       Kimlik__Bootstrap__AdminPassword: development-only-password
+      # Administrators need a second factor unless this is off, as it is here to get you started faster.
+      Kimlik__Mfa__RequireForAdministrators: "false"
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     healthcheck:
       test: ["CMD", "dotnet", "/app/Kimlik.Server.dll", "healthcheck"]
       interval: 15s

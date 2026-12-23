@@ -94,11 +94,12 @@
             }
         });
 
-        // The address field offers the browser's passkeys as the person types (conditional mediation).
+        // The address field offers the browser's passkeys as the person types (conditional mediation). Nobody asked for
+        // it yet, so when the browser fails to, the page says nothing: the button still works and reports its own errors.
         if (button.dataset.autofill !== undefined && typeof PublicKeyCredential.isConditionalMediationAvailable === 'function') {
             PublicKeyCredential.isConditionalMediationAvailable()
                 .then(available => available ? signIn('conditional') : undefined)
-                .catch(error => report(form, error));
+                .catch(error => console.debug('Passkey autofill is not available.', error));
         }
     }
 })();

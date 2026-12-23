@@ -20,6 +20,7 @@
     <Authors>Kimlik contributors</Authors>
     <Product>Kimlik</Product>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageIcon>icon.png</PackageIcon>
     <PackageProjectUrl>https://github.com/motorkiran/kimlik</PackageProjectUrl>
     <RepositoryUrl>https://github.com/motorkiran/kimlik</RepositoryUrl>
     <VersionPrefix>0.8.1</VersionPrefix>
@@ -32,6 +33,10 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
+
+  <ItemGroup Label="Package icon">
+    <None Include="$(MSBuildThisFileDirectory)docs/images/icon.png" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
 
   <PropertyGroup Condition="'$(CI)' == 'true'">
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>

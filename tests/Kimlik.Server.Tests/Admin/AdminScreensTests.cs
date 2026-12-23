@@ -48,6 +48,21 @@ public sealed class AdminScreensTests(KimlikServerFixture server)
     }
 
     [Fact]
+    public async Task Menu_LeadsToEveryScreenTheAdministratorMayOpen()
+    {
+        var admin = await server.CreateUserAsync();
+        await server.AssignToUserAsync(admin.Id, SystemRoles.Admin);
+        using var browser = new Browser(server);
+        using var _ = await browser.SignInAsync(admin.Email, admin.Password);
+
+        using var response = await browser.GetAsync("/admin");
+
+        (await Browser.ReadPageAsync(response)).Document.QuerySelectorAll("nav a[href^='/admin/']")
+            .Select(link => link.GetAttribute("href")!["/admin/".Length..])
+            .ShouldBe(["users", "organizations", "roles", "permissions", "clients", "api-resources", "plans", "subscriptions", "api-keys", "webhooks", "audit", "settings"]);
+    }
+
+    [Fact]
     public async Task PermissionMatrix_GivesARoleAPermission()
     {
         var (role, permissions) = await server.CreateRoleAsync();

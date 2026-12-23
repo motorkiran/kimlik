@@ -4,6 +4,18 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+
+- The admin panel's menu showed only the dashboard until a page was opened from it.
+- The sign-in page could say that the passkey could not be used before anybody had tried to use one.
+- In the dark theme, links and the product name on the hosted pages were too dark to read easily.
+- On an organization's page, a long address pushed the buttons of an invitation out of the page, and the field that confirms a deletion had no style of its own.
+
+### Changed
+
+- `compose.yaml` runs the released image on its own, so trying Kimlik needs only that file. It listens on this machine only, and `KIMLIK_IMAGE` picks another image, such as one you built.
+- The .NET packages carry Kimlik's logo.
+
 ## [0.8.1] - 2026-12-24
 
 ### Fixed

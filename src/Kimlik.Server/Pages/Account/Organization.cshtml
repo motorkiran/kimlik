@@ -125,7 +125,7 @@
         <form method="post" asp-page-handler="Delete" id="delete-organization" novalidate>
             <div class="field">
                 <label for="confirmation">@L["Type {0} to delete the organization", Model.Organization.Slug]</label>
-                <input id="confirmation" name="confirmation" autocapitalize="none" spellcheck="false" autocomplete="off" aria-describedby="delete-hint" />
+                <input type="text" id="confirmation" name="confirmation" autocapitalize="none" spellcheck="false" autocomplete="off" aria-describedby="delete-hint" />
                 <span id="delete-hint" class="hint">@L["Its members lose their roles in it, and its invitations, subscription and API keys are deleted. This cannot be undone."]</span>
             </div>
             <button type="submit" class="button button-danger">@L["Delete organization"]</button>

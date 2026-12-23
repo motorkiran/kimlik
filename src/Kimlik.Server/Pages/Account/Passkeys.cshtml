@@ -32,7 +32,7 @@ else
             <li>
                 <form method="post" asp-page-handler="Rename" asp-route-id="@passkey.Id" class="inline-form">
                     <label class="visually-hidden" for="name-@passkey.Id">@L["Name"]</label>
-                    <input id="name-@passkey.Id" name="name" value="@passkey.Name" maxlength="64" required />
+                    <input type="text" id="name-@passkey.Id" name="name" value="@passkey.Name" maxlength="64" required />
                     <button type="submit" class="button button-secondary button-small">@L["Rename"]</button>
                     <div class="hint">
                         @L["Added {0}", passkey.CreatedAt.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)]
