@@ -16,7 +16,9 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 
 - .NET 10.0.16 packages, for CVE-2026-133289 and CVE-2026-136581 in ASP.NET Core Identity: crafted input on the public forms, and passkeys, could tie up an instance. Microsoft.Bcl.Cryptography is pinned to 10.0.16 for CVE-2026-128145. Run the image on .NET 10.0.16 or newer, since the runtime carries the same fixes.
 - An account gets at most ten emails of a kind a day. The limit of one a minute alone let anybody send somebody 1,440 a day through the public forms.
-- OpenIddict 7.8.0. It no longer logs the raw responses of providers on errors, which can hold tokens. Responses from SSO and social login providers are decompressed from gzip and deflate only: Brotli stays off whatever runtime Kimlik runs on, for CVE-2026-111497.
+- OpenIddict 7.10.1, for GHSA-46m5-h4wg-43f6 and GHSA-7rcv-637m-gmc3: a refresh or code redemption running at the very moment token reuse was detected could keep its tokens. The reuse now revokes the whole sign-in, so the app signs the person in again.
+- ITfoxtec.Identity.Saml2 4.23.1, for security fixes in how SAML responses and their parameters are read.
+- OpenIddict 7.8.0 and later no longer log the raw responses of providers on errors, which can hold tokens. Responses from SSO and social login providers are decompressed from gzip and deflate only: Brotli stays off whatever runtime Kimlik runs on, for CVE-2026-111497.
 
 ## [0.7.0] - 2026-11-06
 
