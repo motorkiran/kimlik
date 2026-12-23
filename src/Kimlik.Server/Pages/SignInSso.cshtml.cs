@@ -47,6 +47,7 @@ public sealed class SignInSsoInput
 {
     [Required(ErrorMessage = "Enter your email address.")]
     [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [StringLength(SignInInput.EmailMaximumLength, ErrorMessage = "Use at most {1} characters.")]
     [Display(Name = "Work email")]
     public string Email { get; set; } = string.Empty;
 }

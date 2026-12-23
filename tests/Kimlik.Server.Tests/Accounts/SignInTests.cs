@@ -7,6 +7,8 @@ namespace Kimlik.Server.Tests.Accounts;
 
 public sealed class SignInTests(KimlikServerFixture server)
 {
+    private static readonly string OverlongEmail = $"{new string('a', 260)}@example.com";
+
     [Fact]
     public async Task CorrectPassword_SignsIn_AndIsAudited()
     {
@@ -42,6 +44,37 @@ public sealed class SignInTests(KimlikServerFixture server)
         var page = await Browser.ReadPageAsync(await browser.SignInAsync($"nobody-{Guid.NewGuid():N}@example.com", TestUsers.Password));
 
         page.Text.ShouldContain("Invalid email or password.");
+    }
+
+    /// <summary>Looking up a very long address is costly, so the public forms never do.</summary>
+    [Theory]
+    [InlineData("/signin")]
+    [InlineData("/signin/sso")]
+    [InlineData("/forgot-password")]
+    [InlineData("/verify-email/resend")]
+    public async Task OverlongEmail_IsRefused(string path)
+    {
+        using var browser = new Browser(server);
+        var form = await browser.GetPageAsync(path);
+
+        using var response = await browser.SubmitAsync(
+            form, new Dictionary<string, string> { ["Input.Email"] = OverlongEmail, ["Input.Password"] = TestUsers.Password });
+
+        (await Browser.ReadPageAsync(response)).Text.ShouldContain("Use at most 256 characters.");
+    }
+
+    [Fact]
+    public async Task OverlongEmail_GetsNoCode_AndNoSingleSignOn()
+    {
+        using var browser = new Browser(server);
+        var form = await browser.GetPageAsync("/signin");
+        var values = new Dictionary<string, string> { ["Input.Email"] = OverlongEmail };
+
+        using var code = await browser.SubmitAsync(form, values, action: "/signin?handler=EmailCode");
+        using var singleSignOn = await browser.SubmitAsync(form, values, action: "/signin?handler=Sso");
+
+        (await Browser.ReadPageAsync(code)).Text.ShouldContain("Enter a valid email address.");
+        singleSignOn.Headers.Location!.OriginalString.ShouldBe("/signin/sso", customMessage: "The page that asks for an address.");
     }
 
     [Fact]
