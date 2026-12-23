@@ -48,6 +48,12 @@ services:
       Kimlik__Bootstrap__AdminPassword: development-only-password
     ports:
       - "8080:8080"
+    healthcheck:
+      test: ["CMD", "dotnet", "/app/Kimlik.Server.dll", "healthcheck"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 60s
 
 volumes:
   postgres-data:
