@@ -43,6 +43,7 @@
     private readonly List<OrganizationResponse> _organizations = [];
     private string? _search;
     private string? _nextCursor;
+    private int _loads;
     private bool _loading = true;
 
     protected override Task OnInitializedAsync() => ReloadAsync();
@@ -56,9 +57,17 @@
 
     private async Task LoadMoreAsync()
     {
+        var load = ++_loads;
         _loading = true;
         var page = await Operations.RunAsync<ListOrganizationsHandler, Result<Page<OrganizationResponse>>>(
             SystemPermissions.OrganizationsRead, handler => handler.HandleAsync(new ListOrganizationsQuery(_search, _nextCursor, null), Aborted));
+
+        // A newer load, such as for another search, replaced this one while it ran.
+        if (load != _loads)
+        {
+            return;
+        }
+
         if (page.IsSuccess)
         {
             _organizations.AddRange(page.Value.Items);

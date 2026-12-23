@@ -26,6 +26,24 @@ public sealed class UserPagesTests(KimlikServerFixture server)
     }
 
     [Fact]
+    public async Task Users_SearchedBeforeTheFirstListArrives_AreOnlyTheMatches()
+    {
+        await server.CreateUserAsync();
+        var user = await server.CreateUserAsync();
+        var firstList = new TaskCompletionSource();
+        await using var admin = new AdminComponents(server, Guid.NewGuid(), firstOperationHeldUntil: firstList.Task);
+
+        var page = admin.Render<Users>();
+        page.Find("input").Input(user.Email);
+        page.WaitForAssertion(() => page.FindAll("#users tbody tr").ShouldHaveSingleItem().TextContent.ShouldContain(user.Email));
+
+        // The first list arrives now, and the page has dealt with it once it runs what is queued after it.
+        firstList.SetResult();
+        await page.InvokeAsync(() => { });
+        page.FindAll("#users tbody tr").ShouldHaveSingleItem().TextContent.ShouldContain(user.Email);
+    }
+
+    [Fact]
     public async Task Administrator_SuspendsAndReactivatesAUser_AsThemselves()
     {
         var administrator = await server.CreateUserAsync();

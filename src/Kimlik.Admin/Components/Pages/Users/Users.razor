@@ -57,6 +57,7 @@
     private string? _search;
     private UserStatus? _status;
     private string? _nextCursor;
+    private int _loads;
     private bool _loading = true;
 
     protected override Task OnInitializedAsync() => ReloadAsync();
@@ -76,9 +77,16 @@
 
     private async Task LoadMoreAsync()
     {
+        var load = ++_loads;
         _loading = true;
         var page = await Operations.RunAsync<ListUsersHandler, Result<Page<UserResponse>>>(
             SystemPermissions.UsersRead, handler => handler.HandleAsync(new ListUsersQuery(_search, _status, _nextCursor, Limit: null), Aborted));
+
+        // A newer load, such as for another search, replaced this one while it ran.
+        if (load != _loads)
+        {
+            return;
+        }
 
         if (page.IsSuccess)
         {
