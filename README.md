@@ -6,7 +6,7 @@
 
 Kimlik ("identity" in Turkish) is an open-source, self-hosted identity and access management server for developers: a standards-compliant OpenID Connect provider with users, organizations, roles and permissions, plans and entitlements, multi-factor authentication, API keys and webhooks. It is one ASP.NET Core application and a PostgreSQL database, licensed under Apache 2.0.
 
-> **Status:** Kimlik covers the scope of its [design](docs/design.md) and is tested end to end in CI, but it is young: until 1.0, minor versions may change its APIs, so pin a version and read the changelog before you move to another. The latest release is [0.8.0](https://github.com/motorkiran/kimlik/releases/latest); the [changelog](CHANGELOG.md) says what each release brought, and what the main branch has since.
+> **Status:** Kimlik covers the scope of its [design](docs/design.md) and is tested end to end in CI, but it is young: until 1.0, minor versions may change its APIs, so pin a version and read the changelog before you move to another. The latest release is [0.8.1](https://github.com/motorkiran/kimlik/releases/latest); the [changelog](CHANGELOG.md) says what each release brought, and what the main branch has since.
 
 ## What it does
 

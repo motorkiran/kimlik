@@ -4,6 +4,8 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-24
+
 ### Fixed
 
 - After signing up, and on the way through a password reset, the pages lost the authorization request: they fell back to the browser's language instead of the app's `ui_locales`, and "Back to sign in" no longer led back to the app.
