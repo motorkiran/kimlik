@@ -62,6 +62,12 @@ public sealed class AuthorizeModel(
     /// </summary>
     private const string LoginPromptedAtParameter = "kimlik_login_prompted";
 
+    /// <summary>
+    /// The <c>prompt</c> of an app that sends somebody to create an account (Initiating User Registration via OpenID Connect
+    /// 1.0). Whoever is signed in already has one and goes straight back to the app.
+    /// </summary>
+    internal const string CreatePrompt = "create";
+
     private static readonly TimeSpan LoginPromptLifetime = TimeSpan.FromMinutes(15);
 
     private ITimeLimitedDataProtector LoginPrompts => dataProtection.CreateProtector("Kimlik.Oidc.LoginPrompt").ToTimeLimitedDataProtector();
@@ -130,6 +136,11 @@ public sealed class AuthorizeModel(
             if (interactions.CurrentValue.LoginUrl is { } loginUrl)
             {
                 return await LoginApps.HandOverAsync(HttpContext, request, loginUrl, BuildRetryUri(request), loginChallenges, server.Value, cancellationToken);
+            }
+
+            if (request.HasPromptValue(CreatePrompt))
+            {
+                return RedirectToPage("/SignUp", new { returnUrl = BuildRetryUri(request) });
             }
 
             return Challenge(new AuthenticationProperties { RedirectUri = BuildRetryUri(request) }, IdentityConstants.ApplicationScheme);

@@ -3,6 +3,7 @@
 @using Kimlik.Server.Hosting
 @using Kimlik.Server.Identity
 @using Kimlik.Server.Ui
+@using Microsoft.AspNetCore.WebUtilities
 @using Microsoft.Extensions.Options
 @inject IOptionsMonitor<BrandingOptions> Branding
 @inject BrandingStylesheet Stylesheet
@@ -56,6 +57,10 @@
                     <a href="/culture/@culture.Name?returnUrl=@Uri.EscapeDataString(currentUrl)"
                        lang="@culture.Name"
                        aria-current="@(culture.Name == language ? "true" : null)">@culture.TextInfo.ToTitleCase(culture.NativeName)</a>
+                }
+                @if (branding.PrivacyUrl is { } privacyUrl)
+                {
+                    <a href="@QueryHelpers.AddQueryString(privacyUrl.AbsoluteUri, "ui_locales", language)" id="privacy">@L["Privacy"]</a>
                 }
             </nav>
         </footer>

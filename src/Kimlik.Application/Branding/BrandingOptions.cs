@@ -23,4 +23,10 @@ public sealed class BrandingOptions
     /// is read once, so a change takes a restart.
     /// </summary>
     public string? StylesheetPath { get; set; }
+
+    /// <summary>
+    /// Absolute URL of the privacy notice, linked at the foot of the hosted pages. The page's language is added to it as
+    /// <c>ui_locales</c>.
+    /// </summary>
+    public Uri? PrivacyUrl { get; set; }
 }

@@ -19,6 +19,13 @@ public sealed class AccountOptions
     public bool EmailSignIn { get; set; } = true;
 
     /// <summary>
+    /// The sign-up form asks for a first and a last name. Off, it neither shows nor accepts them, so a stranger who signs up
+    /// with somebody else's address cannot put words of their own into the email that greets that person by name. People can
+    /// still add their name on the account pages.
+    /// </summary>
+    public bool NamesAtSignUp { get; set; } = true;
+
+    /// <summary>
     /// New passwords that appear in known data breaches are refused, through Have I Been Pwned's k-anonymity range API.
     /// Turn it off where Kimlik cannot reach the internet.
     /// </summary>

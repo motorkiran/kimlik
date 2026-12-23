@@ -51,6 +51,8 @@ public sealed class SignUpModel(
 
     public int PasswordMinimumLength => accounts.CurrentValue.PasswordMinimumLength;
 
+    public bool AsksForNames => accounts.CurrentValue.NamesAtSignUp;
+
     /// <summary>Without a password, people sign in with codes sent to their address.</summary>
     public bool PasswordOptional => emailSignIn.Enabled;
 
@@ -98,8 +100,8 @@ public sealed class SignUpModel(
         var command = new RegisterUserCommand(
             Input.Email,
             string.IsNullOrEmpty(Input.Password) ? null : Input.Password,
-            Input.GivenName,
-            Input.FamilyName,
+            AsksForNames ? Input.GivenName : null,
+            AsksForNames ? Input.FamilyName : null,
             CultureInfo.CurrentUICulture.Name,
             AccountLinks.IsLocalUrl(ReturnUrl) ? ReturnUrl : null,
             Invitation);

@@ -112,7 +112,30 @@ public sealed class HostedPageTests(KimlikServerFixture server)
         Should.Throw<OptionsValidationException>(() => kimlik.CreateClient()).Message.ShouldContain("StylesheetPath");
     }
 
-    private WebApplicationFactory<Program> WithStylesheet(string path) =>
+    [Fact]
+    public async Task PrivacyNotice_IsLinkedInTheLanguageOfThePage()
+    {
+        await using var kimlik = With("Kimlik:Branding:PrivacyUrl", "https://example.com/privacy?from=id");
+        using var browser = new Browser(kimlik, acceptLanguage: "tr");
+
+        var page = await browser.GetPageAsync("/signup");
+
+        var link = page.Document.GetElementById("privacy")!;
+        link.TextContent.ShouldBe("Gizlilik");
+        link.GetAttribute("href").ShouldBe("https://example.com/privacy?from=id&ui_locales=tr");
+    }
+
+    [Fact]
+    public async Task PrivacyNotice_ThatIsNotAWebAddress_StopsKimlikFromStarting()
+    {
+        await using var kimlik = With("Kimlik:Branding:PrivacyUrl", "javascript:alert(1)");
+
+        Should.Throw<OptionsValidationException>(() => kimlik.CreateClient()).Message.ShouldContain("PrivacyUrl");
+    }
+
+    private WebApplicationFactory<Program> WithStylesheet(string path) => With("Kimlik:Branding:StylesheetPath", path);
+
+    private WebApplicationFactory<Program> With(string setting, string value) =>
         server.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
-            configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Kimlik:Branding:StylesheetPath"] = path })));
+            configuration.AddInMemoryCollection(new Dictionary<string, string?> { [setting] = value })));
 }

@@ -34,6 +34,7 @@ public static class DependencyInjection
             .BindConfiguration(BrandingOptions.SectionName)
             .ValidateDataAnnotations()
             .Validate(options => string.IsNullOrEmpty(options.StylesheetPath) || File.Exists(options.StylesheetPath), $"{BrandingOptions.SectionName}:StylesheetPath must name an existing file.")
+            .Validate(options => options.PrivacyUrl is null or { IsAbsoluteUri: true, Scheme: "https" or "http" }, $"{BrandingOptions.SectionName}:PrivacyUrl must be an absolute http or https URL.")
             .ValidateOnStart();
 
         services.AddOptions<OrganizationOptions>()

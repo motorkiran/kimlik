@@ -50,6 +50,7 @@ A value changed at runtime is stored in the database. It overrides `appsettings.
 | `Kimlik:Accounts:Registration` | `Open` | `Open` lets anyone create an account. `InviteOnly` lets people invited to an organization create one, from the invitation's link or by signing in with a provider that verified the invited address. `Disabled` turns sign-up off. Administrators can always create users. |
 | `Kimlik:Accounts:RequireVerifiedEmail` | `true` | People confirm their email address before they can sign in. |
 | `Kimlik:Accounts:EmailSignIn` | `true` | People can sign in with a one-time code sent to their address instead of a password, sign up without a password, and remove theirs. Off, sign-up takes a password and passwords cannot be removed. |
+| `Kimlik:Accounts:NamesAtSignUp` | `true` | The sign-up form asks for a first and a last name. Off, it neither shows nor accepts them, so nobody can sign up with another person's address and put their own words into the email that greets that person by name. |
 | `Kimlik:Accounts:BreachedPasswordCheck` | `true` | New passwords that appear in known data breaches are refused, through Have I Been Pwned's Pwned Passwords range API: only the first five characters of the password's SHA-1 hash leave Kimlik. If the service cannot be reached, the password is accepted. Turn it off where Kimlik cannot reach the internet. |
 | `Kimlik:Accounts:DefaultRoles` | | Global roles every new user gets, such as `["customer"]`: people who sign up or first sign in with another provider, and users created through the Management API. They cannot carry system permissions. |
 | `Kimlik:Accounts:PasswordMinimumLength` | `12` | Between 8 and 128. Kimlik has no composition rules: length makes passwords strong (NIST SP 800-63B). |
@@ -140,6 +141,7 @@ A CAPTCHA on the forms bots go for ([design §10.10](design.md#1010-bot-protecti
 | `Kimlik:Branding:LogoUrl` | | An image shown at the top of the hosted pages instead of the product name. |
 | `Kimlik:Branding:PrimaryColor` | `#4f46e5` | The accent color of the hosted pages and emails. |
 | `Kimlik:Branding:StylesheetPath` | | A CSS file that the hosted pages load after their own styles, such as `/config/kimlik.css` mounted into the container. It must exist when Kimlik starts; Kimlik reads it once, so a change takes a restart, and serves it itself, so the content security policy allows it. |
+| `Kimlik:Branding:PrivacyUrl` | | The privacy notice, linked at the foot of the hosted pages with the page's language in `ui_locales`. |
 
 ## Sign-in with other providers
 

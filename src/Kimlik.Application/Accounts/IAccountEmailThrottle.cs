@@ -6,6 +6,6 @@ namespace Kimlik.Application.Accounts;
 /// </summary>
 public interface IAccountEmailThrottle
 {
-    /// <returns><see langword="false"/> when an email of this kind was sent to the account moments ago.</returns>
+    /// <returns><see langword="false"/> when an email of this kind was sent to the account moments ago, or too many of them today.</returns>
     bool TryAcquire(Guid userId, AccountEmail kind);
 }

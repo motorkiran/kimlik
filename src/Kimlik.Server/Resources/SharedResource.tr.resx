@@ -139,6 +139,9 @@
   <data name="Password" xml:space="preserve">
     <value>Şifre</value>
   </data>
+  <data name="Privacy" xml:space="preserve">
+    <value>Gizlilik</value>
+  </data>
   <data name="Registration is closed. Ask an administrator for an invitation." xml:space="preserve">
     <value>Kayıtlar kapalı. Davet için bir yöneticiye başvurun.</value>
   </data>
