@@ -112,7 +112,7 @@ public sealed class SignUpModel(
         {
             if (!result.Value.EmailConfirmed && accounts.CurrentValue.RequireVerifiedEmail)
             {
-                return passwordless ? AskForCode() : RedirectToPage("/SignUpComplete");
+                return passwordless ? AskForCode() : RedirectToPage("/SignUpComplete", new { ReturnUrl });
             }
 
             var returnUrl = AccountLinks.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/";
@@ -124,7 +124,7 @@ public sealed class SignUpModel(
         // so sign-up cannot be used to find out who has an account.
         if (result.Error == AccountErrors.EmailAlreadyRegistered && accounts.CurrentValue.RequireVerifiedEmail)
         {
-            return passwordless ? AskForCode() : RedirectToPage("/SignUpComplete");
+            return passwordless ? AskForCode() : RedirectToPage("/SignUpComplete", new { ReturnUrl });
         }
 
         ModelState.AddModelError(errorMessages.FieldFor(result.Error), errorMessages.For(result.Error));

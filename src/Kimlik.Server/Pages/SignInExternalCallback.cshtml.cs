@@ -94,7 +94,7 @@ public sealed class SignInExternalCallbackModel(
 
         if (!created.Value.EmailConfirmed && accounts.CurrentValue.RequireVerifiedEmail)
         {
-            return RedirectToPage("/SignUpComplete");
+            return RedirectToPage("/SignUpComplete", new { returnUrl });
         }
 
         return LocalRedirect(await signInFlow.ContinueAsync(created.Value, persistent: false, identity.Provider.Name, returnUrl, cancellationToken));

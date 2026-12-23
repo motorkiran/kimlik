@@ -18,6 +18,9 @@ public sealed class ForgotPasswordModel(
     [BindProperty]
     public EmailInput Input { get; set; } = new();
 
+    [BindProperty(SupportsGet = true)]
+    public string? ReturnUrl { get; set; }
+
     public bool Sent { get; private set; }
 
     public void OnGet()

@@ -33,6 +33,39 @@ public sealed class HostedPageTests(KimlikServerFixture server)
     }
 
     [Fact]
+    public async Task UiLocales_AndTheWayBackToTheApp_StayThroughSignUp()
+    {
+        var client = await server.CreateWebClientAsync();
+        using var browser = new Browser(server, acceptLanguage: "en");
+        var signUp = await StartAsync(browser, new AuthorizationRequest(client.ClientId) { Prompt = "create", Extra = new Dictionary<string, string> { ["ui_locales"] = "tr" } });
+
+        using var signedUp = await browser.SubmitAsync(signUp, new Dictionary<string, string>
+        {
+            ["Input.Email"] = $"new-{Guid.NewGuid():N}@example.com",
+            ["Input.Password"] = TestUsers.Password,
+        });
+        var checkEmail = await browser.GetPageAsync(signedUp.Headers.Location!.ToString());
+
+        checkEmail.Text.ShouldContain("Gelen kutunuzu kontrol edin");
+        await ShouldLeadBackAsync(browser, checkEmail, "/signin", "Tekrar hoş geldiniz.");
+        await ShouldLeadBackAsync(browser, checkEmail, "/verify-email/resend", "Doğrulama e-postasını yeniden gönder");
+    }
+
+    [Fact]
+    public async Task UiLocales_AndTheWayBackToTheApp_StayThroughAPasswordReset()
+    {
+        var client = await server.CreateWebClientAsync();
+        using var browser = new Browser(server, acceptLanguage: "en");
+        var signIn = await StartAsync(browser, new AuthorizationRequest(client.ClientId) { Extra = new Dictionary<string, string> { ["ui_locales"] = "tr" } });
+
+        var forgotten = await ShouldLeadBackAsync(browser, signIn, "/forgot-password", "Şifrenizi sıfırlayın");
+        await ShouldLeadBackAsync(browser, forgotten, "/signin", "Tekrar hoş geldiniz.");
+
+        using var sent = await browser.SubmitAsync(forgotten, new Dictionary<string, string> { ["Input.Email"] = $"nobody-{Guid.NewGuid():N}@example.com" });
+        await ShouldLeadBackAsync(browser, await Browser.ReadPageAsync(sent), "/signin", "Tekrar hoş geldiniz.");
+    }
+
+    [Fact]
     public async Task Pages_SendAStrictContentSecurityPolicy()
     {
         using var browser = new Browser(server);
@@ -155,4 +188,21 @@ public sealed class HostedPageTests(KimlikServerFixture server)
     private WebApplicationFactory<Program> With(string setting, string value) =>
         server.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
             configuration.AddInMemoryCollection(new Dictionary<string, string?> { [setting] = value })));
+
+    private static async Task<WebPage> StartAsync(Browser browser, AuthorizationRequest request)
+    {
+        using var challenge = await browser.GetAsync(request.Url);
+        return await browser.GetPageAsync(challenge.Headers.Location!.ToString());
+    }
+
+    /// <summary>Follows the page's link to <paramref name="path"/>, which has to carry the authorization request along.</summary>
+    private static async Task<WebPage> ShouldLeadBackAsync(Browser browser, WebPage page, string path, string text)
+    {
+        var link = page.Document.QuerySelector($"main a[href^='{path}?']").ShouldNotBeNull().GetAttribute("href")!;
+        link.ShouldContain("returnUrl=%2Fconnect%2Fauthorize");
+
+        var next = await browser.GetPageAsync(link);
+        next.Text.ShouldContain(text);
+        return next;
+    }
 }

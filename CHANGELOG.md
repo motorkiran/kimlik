@@ -4,6 +4,10 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+
+- After signing up, and on the way through a password reset, the pages lost the authorization request: they fell back to the browser's language instead of the app's `ui_locales`, and "Back to sign in" no longer led back to the app.
+
 ## [0.8.0] - 2026-12-24
 
 Security updates, the .NET packages on NuGet, and DPoP. **Upgrade every installation of 0.7.0 or earlier**: requests without a sign-in can tie those up. Sessions, tokens and keys survive the upgrade, and 0.7.0 still runs on an upgraded database.

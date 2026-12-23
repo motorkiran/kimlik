@@ -73,7 +73,7 @@ public sealed class SocialLoginTests(KimlikServerFixture server)
 
         using var signedUp = await SignInAsync(provider, browser, profile);
 
-        signedUp.Headers.Location!.OriginalString.ShouldBe("/signup/check-email");
+        signedUp.Headers.Location!.OriginalString.ShouldBe("/signup/check-email?returnUrl=%2F");
         (await FindAsync(profile.Email!)).EmailConfirmed.ShouldBeFalse();
         await server.Emails.WaitForAsync(profile.Email!, "Confirm your email address");
 
@@ -218,7 +218,7 @@ public sealed class SocialLoginTests(KimlikServerFixture server)
 
         using var signedUp = await SignInAsync(provider, browser, profile);
 
-        signedUp.Headers.Location!.OriginalString.ShouldBe("/signup/check-email");
+        signedUp.Headers.Location!.OriginalString.ShouldBe("/signup/check-email?returnUrl=%2F");
         (await FindAsync(profile.Email!)).EmailConfirmed.ShouldBeFalse();
     }
 
