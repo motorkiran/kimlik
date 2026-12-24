@@ -4,6 +4,8 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-24
+
 ### Fixed
 
 - The admin panel's menu showed only the dashboard until a page was opened from it.
