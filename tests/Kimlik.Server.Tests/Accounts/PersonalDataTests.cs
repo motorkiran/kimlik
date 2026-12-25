@@ -82,6 +82,50 @@ public sealed class PersonalDataTests(KimlikServerFixture server)
     }
 
     [Fact]
+    public async Task Export_LeavesOutTheAddressAndBrowser_OfOthersWhoActedOnTheAccount()
+    {
+        var administrator = await server.CreateUserAsync();
+        var user = await server.CreateUserAsync();
+        await server.QueryDatabaseAsync(context =>
+        {
+            context.AddRange(
+                Recorded(AuditActions.UserUpdated, AuditActorType.User, administrator.Id.ToString()),
+                Recorded(AuditActions.UserSuspended, AuditActorType.Client, "backend"),
+                Recorded(AuditActions.UserSignedIn, AuditActorType.User, user.Id.ToString()),
+                Recorded(AuditActions.UserSignInFailed, AuditActorType.Anonymous, null));
+            return context.SaveChangesAsync(CancellationToken);
+        });
+        using var admin = await server.CreateApiClientAsync();
+
+        using var exported = await admin.Http.GetAsync($"/api/v1/users/{user.Id}/export", CancellationToken);
+        var activity = (await exported.ReadAsync<PersonalDataExport>()).Activity;
+
+        // Who acted stays, as an ID; where from and with what is about them, not about the user.
+        var byAdministrator = activity.Single(auditEvent => auditEvent.Action == AuditActions.UserUpdated);
+        byAdministrator.ActorId.ShouldBe(administrator.Id.ToString());
+        (byAdministrator.IpAddress, byAdministrator.UserAgent).ShouldBe((null, null));
+        var byClient = activity.Single(auditEvent => auditEvent.Action == AuditActions.UserSuspended);
+        (byClient.IpAddress, byClient.UserAgent).ShouldBe((null, null));
+        foreach (var action in new[] { AuditActions.UserSignedIn, AuditActions.UserSignInFailed })
+        {
+            var own = activity.Single(auditEvent => auditEvent.Action == action);
+            (own.IpAddress, own.UserAgent).ShouldBe(("203.0.113.7", "A browser"));
+        }
+
+        AuditEvent Recorded(string action, AuditActorType actorType, string? actorId) => new()
+        {
+            OccurredAt = DateTimeOffset.UtcNow,
+            Action = action,
+            ActorType = actorType,
+            ActorId = actorId,
+            SubjectType = "user",
+            SubjectId = user.Id.ToString(),
+            IpAddress = IPAddress.Parse("203.0.113.7"),
+            UserAgent = "A browser",
+        };
+    }
+
+    [Fact]
     public async Task AdminPanel_DownloadsTheExport()
     {
         var administrator = await server.CreateUserAsync();

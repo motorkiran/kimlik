@@ -3023,7 +3023,8 @@ export interface components {
         };
         /**
          * @description What Kimlik holds about a user, for their right of access (KVKK article 11, GDPR article 15). `Activity` is the
-         *     audit events about the user or by them, newest first; the private metadata is only in exports that administrators
+         *     audit events about the user or by them, newest first, without the IP address and browser of others who acted on the
+         *     account; the private metadata is only in exports that administrators
          *     make.
          */
         PersonalDataExport: {
