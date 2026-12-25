@@ -113,6 +113,20 @@ public sealed class HostedPageTests(KimlikServerFixture server)
         response.Headers.GetValues("Strict-Transport-Security").Single().ShouldBe("max-age=31536000");
     }
 
+    /// <summary>Over plain HTTP, as on localhost, a browser would not send a cookie marked <c>Secure</c> back.</summary>
+    [Theory]
+    [InlineData("https://localhost/", true)]
+    [InlineData("http://localhost/", false)]
+    public async Task AntiforgeryCookie_IsSecure_WhenTheRequestIs(string baseAddress, bool secure)
+    {
+        using var client = server.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(baseAddress) });
+
+        using var response = await client.GetAsync("/signin", TestContext.Current.CancellationToken);
+
+        var cookie = response.Headers.GetValues("Set-Cookie").Single(value => value.Contains("Antiforgery", StringComparison.Ordinal));
+        cookie.Contains("; secure", StringComparison.OrdinalIgnoreCase).ShouldBe(secure, cookie);
+    }
+
     [Fact]
     public async Task CustomStylesheet_IsLoadedAfterThePagesOwn()
     {

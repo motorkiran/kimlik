@@ -33,6 +33,9 @@ internal static class HostedUiServiceCollectionExtensions
         // special in HTML are still encoded.
         services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 
+        // Like the other cookies: over HTTPS, the browser sends it back over HTTPS only.
+        services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
+
         services.AddRazorPages(options =>
             {
                 options.Conventions.ConfigureFilter(new SecurityHeaders.ContentSecurityPolicyFilter());
