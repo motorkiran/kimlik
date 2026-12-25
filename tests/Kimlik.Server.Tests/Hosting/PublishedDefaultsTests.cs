@@ -28,6 +28,7 @@ public sealed partial class PublishedDefaultsTests(KimlikServerFixture server)
         message.ShouldContain("Kimlik:Security:MasterKey");
         message.ShouldContain("openssl rand -base64 32");
         message.ShouldContain("Kimlik:Security:AllowPublishedMasterKey");
+        message.ShouldContain("Kimlik__Security__AllowPublishedMasterKey=true");
     }
 
     [Fact]

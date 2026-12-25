@@ -35,7 +35,7 @@ internal sealed partial class PublishedDefaults(IConfiguration configuration, IL
             {
                 failures.Add($"""
                     {SecurityOptions.SectionName}:MasterKey is the key published in compose.yaml, which works only while {ServerOptions.SectionName}:PublicUrl is this machine.
-                    For a new installation, generate a key with 'openssl rand -base64 32'. An installation that already stored data with the published key cannot read it with another one: set {SecurityOptions.SectionName}:AllowPublishedMasterKey to true to start it, and replace the key as docs/deployment.md describes.
+                    For a new installation, generate a key with 'openssl rand -base64 32'. An installation that already stored data with the published key cannot read it with another one: to start it, set {SecurityOptions.SectionName}:AllowPublishedMasterKey to true (Kimlik__Security__AllowPublishedMasterKey=true as an environment variable), and replace the key as docs/deployment.md describes.
                     """);
             }
         }
