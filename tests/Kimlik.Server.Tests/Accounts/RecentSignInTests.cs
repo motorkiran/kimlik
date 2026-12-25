@@ -1,9 +1,12 @@
 using Kimlik.Domain.Users;
+using Kimlik.Server.Oidc;
 using Kimlik.Server.Tests.Mfa;
+using Kimlik.Server.Tests.Oidc;
 using Kimlik.Server.Tests.Passkeys;
 using Kimlik.Server.Tests.SocialLogin;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kimlik.Server.Tests.Accounts;
@@ -15,11 +18,15 @@ namespace Kimlik.Server.Tests.Accounts;
 public sealed class RecentSignInTests(KimlikServerFixture server)
 {
     private const string NewPassword = "a password of my own";
+    private const string StepUpUrl = "/signin/step-up?returnUrl=%2Faccount%2Fpasskeys";
 
     private readonly ShiftedTimeProvider _clock = new();
 
-    [Fact]
-    public async Task FirstPassword_TakesARecentSignIn()
+    /// <summary>A first password, from the account page or after the owner of an address took the account over.</summary>
+    [Theory]
+    [InlineData("/account/password")]
+    [InlineData("/signin/new-password?returnUrl=%2Faccount")]
+    public async Task FirstPassword_TakesARecentSignIn(string url)
     {
         await using var kimlik = await StartAsync();
         var user = await server.CreateUserAsync();
@@ -131,6 +138,90 @@ public sealed class RecentSignInTests(KimlikServerFixture server)
         (await LoginsAsync(user.Id)).ShouldBe(1);
     }
 
+    /// <summary>
+    /// Setting up a second factor on the way to a page or an app that needs one starts the session anew, so it takes a recent
+    /// sign-in like the account page does.
+    /// </summary>
+    [Fact]
+    public async Task AuthenticatorForAPageThatNeedsOne_TakesARecentSignIn()
+    {
+        await using var kimlik = await StartAsync();
+        var user = await server.CreateUserAsync();
+        using var browser = new Browser(kimlik);
+        using var signIn = await browser.SignInAsync(user.Email, user.Password);
+
+        LongAfterSigningIn();
+        using var refused = await browser.GetAsync(StepUpUrl);
+
+        // Signing in again leads back to the step-up, which goes on.
+        PathOf(refused).ShouldBe("/signin");
+        PathOf(await SignInAgainAsync(browser, refused, user)).ShouldBe("/signin/set-up-two-factor");
+    }
+
+    [Fact]
+    public async Task AuthenticatorForAnAppThatNeedsOne_TakesARecentSignIn()
+    {
+        await using var kimlik = await StartAsync();
+        var user = await server.CreateUserAsync();
+        var client = await server.CreateWebClientAsync();
+        using var browser = new Browser(kimlik);
+        using var signIn = await browser.SignInAsync(user.Email, user.Password);
+        var request = new AuthorizationRequest(client.ClientId) { AcrValues = AuthenticationContexts.MultiFactor };
+
+        LongAfterSigningIn();
+        using var refused = await browser.GetAsync(request.Url);
+
+        PathOf(refused).ShouldBe("/signin");
+        PathOf(await SignInAgainAsync(browser, refused, user)).ShouldBe("/signin/set-up-two-factor");
+    }
+
+    [Fact]
+    public async Task AuthenticatorForAnAppThatNeedsOne_StartsInTheLoginApp_WhereThereIsOne()
+    {
+        await using var kimlik = server.WithShiftedClock(_clock).WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Kimlik:Interactions:LoginUrl"] = "https://login.example.test/sign-in" })));
+        await KimlikServerFixture.WaitUntilReadyAsync(kimlik);
+        var user = await server.CreateUserAsync();
+        var client = await server.CreateWebClientAsync();
+        using var browser = new Browser(kimlik);
+        using var signIn = await browser.SignInAsync(user.Email, user.Password);
+
+        LongAfterSigningIn();
+        using var refused = await browser.GetAsync(new AuthorizationRequest(client.ClientId) { AcrValues = AuthenticationContexts.MultiFactor }.Url);
+
+        refused.Headers.Location!.Host.ShouldBe("login.example.test");
+    }
+
+    /// <summary>A trusted browser counts as the second factor, but proves nothing about who uses it now.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TrustedBrowser_DoesNotMakeTheSignInRecentAgain(bool forAnApp)
+    {
+        await using var kimlik = await StartAsync();
+        var user = await server.CreateUserAsync();
+        var client = await server.CreateWebClientAsync();
+        using var authenticator = new SoftwareAuthenticator();
+        using var browser = new Browser(kimlik);
+        using var signIn = await browser.SignInAsync(user.Email, user.Password);
+        await browser.AddPasskeyAsync(authenticator);
+        using var toPasskey = await browser.GetAsync(StepUpUrl);
+        using var trusted = await browser.RunPasskeyFormAsync(
+            await browser.GetPageAsync(toPasskey.Headers.Location!.OriginalString),
+            "form",
+            options => authenticator.Get(options),
+            new Dictionary<string, string> { ["Input.TrustBrowser"] = "true" },
+            "#passkey-verify");
+        using var withPasswordAlone = await browser.SignInAsync(user.Email, user.Password);
+
+        LongAfterSigningIn();
+        using var steppedUp = await browser.GetAsync(
+            forAnApp ? new AuthorizationRequest(client.ClientId) { AcrValues = AuthenticationContexts.MultiFactor }.Url : StepUpUrl);
+
+        PathOf(steppedUp).ShouldBe(forAnApp ? "/connect/authorize" : "/account/passkeys");
+        ShouldAskToSignInAgain(await browser.GetPageAsync("/account/passkeys"), "/account/passkeys", "#add-passkey");
+    }
+
     private async Task<WebApplicationFactory<Program>> StartAsync()
     {
         var kimlik = server.WithShiftedClock(_clock);
@@ -141,6 +232,17 @@ public sealed class RecentSignInTests(KimlikServerFixture server)
     private void LongAfterSigningIn() => _clock.Offset = TimeSpan.FromMinutes(11);
 
     private string CodeNow(string secret) => TotpCodes.At(secret, _clock.GetUtcNow());
+
+    private static string PathOf(HttpResponseMessage redirect) => new Uri(new Uri("http://localhost"), redirect.Headers.Location!).AbsolutePath;
+
+    /// <summary>Signs in on the page a redirect leads to, and follows where that leads.</summary>
+    private static async Task<HttpResponseMessage> SignInAgainAsync(Browser browser, HttpResponseMessage redirect, TestUser user)
+    {
+        using var signedIn = await browser.SubmitAsync(
+            await browser.GetPageAsync(redirect.Headers.Location!.OriginalString),
+            new Dictionary<string, string> { ["Input.Email"] = user.Email, ["Input.Password"] = user.Password });
+        return await browser.GetAsync(signedIn.Headers.Location!.OriginalString);
+    }
 
     private static void ShouldAskToSignInAgain(WebPage page, string returnUrl, string hidden)
     {

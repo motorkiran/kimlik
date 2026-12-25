@@ -211,7 +211,8 @@ public sealed class SignInFlow(
     /// <see cref="MultiFactorMethod"/>), <paramref name="firstFactor"/> says how the user signed in first, and
     /// <paramref name="secondFactor"/> is <see cref="PasskeyMethod"/> when a passkey verified the second step, or
     /// <see cref="FederatedMethod"/> when the provider the user signed in at did. <paramref name="loginApp"/> names the login
-    /// app that signed the user in, if one did.
+    /// app that signed the user in, if one did. <paramref name="signedInAt"/> is when they signed in, for a step-up that asked
+    /// them for nothing: the sign-in did not become recent.
     /// </summary>
     public async Task CompleteAsync(
         User user,
@@ -221,7 +222,8 @@ public sealed class SignInFlow(
         CancellationToken cancellationToken,
         string? firstFactor = null,
         string? secondFactor = null,
-        string? loginApp = null)
+        string? loginApp = null,
+        DateTimeOffset? signedInAt = null)
     {
         List<Claim> claims = (method, firstFactor) switch
         {
@@ -245,6 +247,11 @@ public sealed class SignInFlow(
         if (provider is not null)
         {
             claims.Add(new Claim(ProviderClaim, provider));
+        }
+
+        if (signedInAt is { } time)
+        {
+            claims.Add(new Claim(SignedInAtClaim, time.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64));
         }
 
         await signInManager.SignInWithClaimsAsync(user, persistent, claims);

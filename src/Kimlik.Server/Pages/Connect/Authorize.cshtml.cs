@@ -132,18 +132,9 @@ public sealed class AuthorizeModel(
                 return ForbidWith(Errors.LoginRequired, "The user is not signed in.");
             }
 
-            // The installation's login app signs the person in, when it has one.
-            if (interactions.CurrentValue.LoginUrl is { } loginUrl)
-            {
-                return await LoginApps.HandOverAsync(HttpContext, request, loginUrl, BuildRetryUri(request), loginChallenges, server.Value, cancellationToken);
-            }
-
-            if (request.HasPromptValue(CreatePrompt))
-            {
-                return RedirectToPage("/SignUp", new { returnUrl = BuildRetryUri(request) });
-            }
-
-            return Challenge(new AuthenticationProperties { RedirectUri = BuildRetryUri(request) }, IdentityConstants.ApplicationScheme);
+            return request.HasPromptValue(CreatePrompt) && interactions.CurrentValue.LoginUrl is null
+                ? RedirectToPage("/SignUp", new { returnUrl = BuildRetryUri(request) })
+                : await SignInFirstAsync(request, cancellationToken);
         }
 
         var application = await applications.FindByClientIdAsync(request.ClientId!, cancellationToken)
@@ -203,6 +194,12 @@ public sealed class AuthorizeModel(
                 return Page();
         }
     }
+
+    /// <summary>Sends the person to sign in, in the installation's login app when it has one, and back to the same request.</summary>
+    private async Task<IActionResult> SignInFirstAsync(OpenIddictRequest request, CancellationToken cancellationToken) =>
+        interactions.CurrentValue.LoginUrl is { } loginUrl
+            ? await LoginApps.HandOverAsync(HttpContext, request, loginUrl, BuildRetryUri(request), loginChallenges, server.Value, cancellationToken)
+            : Challenge(new AuthenticationProperties { RedirectUri = BuildRetryUri(request) }, IdentityConstants.ApplicationScheme);
 
     private async Task<IActionResult> IssueCodeAsync(
         User user,
@@ -288,8 +285,8 @@ public sealed class AuthorizeModel(
     /// Adds what the session lacks: a second factor, when the account needs one (it became an administrator, say), the
     /// organization does or the app asked for one (<c>acr_values</c>); or a passkey, when the app asked for a
     /// phishing-resistant sign-in and the user has one. The user verifies a code or a passkey, or sets up an
-    /// authenticator, and comes back; a trusted browser counts as a second factor. An administrator acting as the user
-    /// cannot.
+    /// authenticator, which takes a recent sign-in, and comes back; a trusted browser counts as a second factor. An
+    /// administrator acting as the user cannot.
     /// </summary>
     private async Task<IActionResult?> StepUpAsync(
         OpenIddictRequest request, User user, AuthenticateResult session, OrganizationResponse? organization, CancellationToken cancellationToken)
@@ -335,8 +332,14 @@ public sealed class AuthorizeModel(
 
         if (step == SignInStep.TrustedBrowser)
         {
-            await signInFlow.CompleteAsync(user, persistent, SignInFlow.MultiFactorMethod, provider, cancellationToken, SignInFlow.FirstFactorOf(principal));
+            await signInFlow.CompleteAsync(
+                user, persistent, SignInFlow.MultiFactorMethod, provider, cancellationToken, SignInFlow.FirstFactorOf(principal), signedInAt: SignInFlow.SignedInAt(session));
             return LocalRedirect(retry);
+        }
+
+        if (step == SignInStep.SetUp && !await signInFlow.SignedInRecentlyAsync())
+        {
+            return await SignInFirstAsync(request, cancellationToken);
         }
 
         await signInFlow.DeferAsync(user, persistent, step, provider, SignInFlow.FirstFactorOf(principal));
