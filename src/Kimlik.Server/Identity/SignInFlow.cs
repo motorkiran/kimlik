@@ -353,13 +353,17 @@ public sealed class SignInFlow(
         : session.FindFirstValue(SecondFactorClaim) ?? "otp";
 
     /// <summary>
-    /// How recent a sign-in must be for what a stolen session must not do, such as adding a passkey or exporting the
-    /// account's data.
+    /// How recent a sign-in must be for what a stolen session must not do, such as adding a way to sign in or exporting
+    /// the account's data.
     /// </summary>
     public static readonly TimeSpan RecentSignIn = TimeSpan.FromMinutes(10);
 
     public static bool SignedInRecently(AuthenticateResult session, DateTimeOffset now) =>
         SignedInAt(session) is { } signedInAt && now - signedInAt <= RecentSignIn;
+
+    /// <summary>Whether the request's own session started recently enough to add a way to sign in.</summary>
+    public async Task<bool> SignedInRecentlyAsync() =>
+        SignedInRecently(await signInManager.Context.AuthenticateAsync(IdentityConstants.ApplicationScheme), timeProvider.GetUtcNow());
 
     /// <summary>When the session's user signed in; sessions from before the claim fall back to the cookie's issue time.</summary>
     public static DateTimeOffset? SignedInAt(AuthenticateResult session) =>

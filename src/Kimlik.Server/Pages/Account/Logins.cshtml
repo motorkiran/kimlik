@@ -28,10 +28,21 @@
                 <strong>@provider.DisplayName</strong>
                 <div class="hint">@(connected ? L["Connected"] : L["Not connected"])</div>
             </div>
-            <form method="post" asp-page-handler="@(connected ? "Disconnect" : "Connect")">
-                <input type="hidden" name="provider" value="@provider.Name" />
-                <button type="submit" class="button button-secondary button-small">@(connected ? L["Disconnect"] : L["Connect"])</button>
-            </form>
+            @if (connected || Model.SignedInRecently)
+            {
+                <form method="post" asp-page-handler="@(connected ? "Disconnect" : "Connect")">
+                    <input type="hidden" name="provider" value="@provider.Name" />
+                    <button type="submit" class="button button-secondary button-small">@(connected ? L["Disconnect"] : L["Connect"])</button>
+                </form>
+            }
         </li>
     }
 </ul>
+
+@if (!Model.SignedInRecently && Model.Providers.Any(provider => !Model.Connected.Contains(provider.Name)))
+{
+    <p id="sign-in-again">@L["For your security, sign in again before you connect an account."]</p>
+    <div class="actions">
+        <a class="button" asp-page="/SignIn" asp-route-returnUrl="/account/logins">@L["Sign in again"]</a>
+    </div>
+}

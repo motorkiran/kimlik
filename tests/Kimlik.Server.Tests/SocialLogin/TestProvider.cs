@@ -56,7 +56,8 @@ internal sealed class TestProvider : IAsyncDisposable
     }
 
     /// <summary>A Kimlik host that offers sign-in with the test provider, whose addresses it trusts unless told not to.</summary>
-    public static async Task<TestProvider> StartAsync(KimlikServerFixture server, bool trustEmail = true, IDictionary<string, string?>? configuration = null)
+    public static async Task<TestProvider> StartAsync(
+        WebApplicationFactory<Program> server, bool trustEmail = true, IDictionary<string, string?>? configuration = null)
     {
         var provider = new TestProvider();
         var kimlik = server.WithWebHostBuilder(builder => builder

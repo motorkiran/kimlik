@@ -12,8 +12,9 @@ using Microsoft.Extensions.Localization;
 namespace Kimlik.Server.Pages.Account;
 
 /// <summary>
-/// Sets up, inspects and turns off two-factor authentication. New recovery codes and turning it off take a current
-/// code from the authenticator app.
+/// Sets up, inspects and turns off two-factor authentication. Setting it up takes a recent sign-in, so that someone
+/// holding a stolen session cannot add an authenticator of their own and lock the user out. New recovery codes and turning
+/// it off take a current code from the authenticator app.
 /// </summary>
 public sealed class TwoFactorModel(
     UserManager<User> userManager,
@@ -27,6 +28,8 @@ public sealed class TwoFactorModel(
     public string? Code { get; set; }
 
     public MfaStatusResponse? Status { get; private set; }
+
+    public bool SignedInRecently { get; private set; }
 
     /// <summary>Set while setting up: the key to add to the app.</summary>
     public AuthenticatorKeyView? Key { get; private set; }
@@ -47,6 +50,11 @@ public sealed class TwoFactorModel(
             return await ShowStatusAsync(cancellationToken);
         }
 
+        if (!await signInFlow.SignedInRecentlyAsync())
+        {
+            return await ShowStatusAsync(cancellationToken);
+        }
+
         // Creating the key updates the security stamp.
         await ShowKeyAsync(user);
         await signInFlow.RenewAsync();
@@ -56,6 +64,11 @@ public sealed class TwoFactorModel(
     public async Task<IActionResult> OnPostConfirmAsync(CancellationToken cancellationToken)
     {
         if (await userManager.GetUserAsync(User) is not { } user || user.TwoFactorEnabled)
+        {
+            return await ShowStatusAsync(cancellationToken);
+        }
+
+        if (!await signInFlow.SignedInRecentlyAsync())
         {
             return await ShowStatusAsync(cancellationToken);
         }
@@ -153,6 +166,7 @@ public sealed class TwoFactorModel(
         }
 
         Status = status.Value;
+        SignedInRecently = await signInFlow.SignedInRecentlyAsync();
         return Page();
     }
 

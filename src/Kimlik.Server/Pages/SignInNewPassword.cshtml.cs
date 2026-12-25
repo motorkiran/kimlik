@@ -2,7 +2,6 @@ using Kimlik.Application.Accounts;
 using Kimlik.Domain.Users;
 using Kimlik.Server.Hosting;
 using Kimlik.Server.Identity;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -26,7 +25,6 @@ public sealed class SignInNewPasswordModel(
     RequestThrottle throttle,
     AccountErrorMessages errorMessages,
     IOptionsMonitor<AccountOptions> accounts,
-    TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer) : PageModel
 {
     [BindProperty(SupportsGet = true)]
@@ -74,7 +72,7 @@ public sealed class SignInNewPasswordModel(
 
     /// <summary>The user, while they have no password and signed in recently; a stolen session must not set one.</summary>
     private async Task<User?> UserToAskAsync() =>
-        SignInFlow.SignedInRecently(await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme), timeProvider.GetUtcNow())
+        await signInFlow.SignedInRecentlyAsync()
         && await userManager.GetUserAsync(User) is { } user && !await userManager.HasPasswordAsync(user)
             ? user
             : null;

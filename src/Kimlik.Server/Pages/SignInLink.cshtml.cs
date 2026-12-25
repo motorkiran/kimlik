@@ -18,6 +18,7 @@ public sealed class SignInLinkModel(
     UserManager<User> userManager,
     PendingLinks pendingLinks,
     ExternalLogins logins,
+    SignInFlow signInFlow,
     IStringLocalizer<SharedResource> localizer) : PageModel
 {
     [BindProperty(SupportsGet = true)]
@@ -27,6 +28,9 @@ public sealed class SignInLinkModel(
 
     /// <summary>The address of the account the person is signed in to, if they are.</summary>
     public string? SignedInAs { get; private set; }
+
+    /// <summary>Whether they signed in just now: a session left open does not prove that they own the account.</summary>
+    public bool SignedInRecently { get; private set; }
 
     public string? ErrorMessage { get; private set; }
 
@@ -54,6 +58,11 @@ public sealed class SignInLinkModel(
         }
 
         Link = link;
+        if (!SignedInRecently)
+        {
+            return Page();
+        }
+
         var linked = await logins.LinkAsync(user.Id, link.Login, cancellationToken);
         if (linked.IsFailure)
         {
@@ -78,6 +87,7 @@ public sealed class SignInLinkModel(
     private async Task<PendingLink?> ShowAsync()
     {
         SignedInAs = (await userManager.GetUserAsync(User))?.Email;
+        SignedInRecently = await signInFlow.SignedInRecentlyAsync();
         return await pendingLinks.FindAsync();
     }
 }

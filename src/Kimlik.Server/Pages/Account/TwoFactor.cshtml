@@ -88,8 +88,18 @@ else if (Model.Status is { } status)
             <div class="alert alert-error" role="alert">@L["Your account requires two-factor authentication. Set it up now, or you will be asked to at your next sign-in."]</div>
         }
 
-        <form method="post" asp-page-handler="SetUp" id="set-up">
-            <button type="submit" class="button">@L["Set up"]</button>
-        </form>
+        @if (Model.SignedInRecently)
+        {
+            <form method="post" asp-page-handler="SetUp" id="set-up">
+                <button type="submit" class="button">@L["Set up"]</button>
+            </form>
+        }
+        else
+        {
+            <p id="sign-in-again">@L["For your security, sign in again before you set up two-factor authentication."]</p>
+            <div class="actions">
+                <a class="button" asp-page="/SignIn" asp-route-returnUrl="/account/two-factor">@L["Sign in again"]</a>
+            </div>
+        }
     }
 }

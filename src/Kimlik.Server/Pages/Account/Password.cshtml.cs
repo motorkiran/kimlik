@@ -42,6 +42,12 @@ public sealed class PasswordModel(
     /// <summary>Whether the account has a password to change, rather than a first one to set.</summary>
     public bool HasPassword { get; private set; }
 
+    /// <summary>
+    /// Whether setting a first password has to wait for a recent sign-in, so that someone holding a stolen session cannot
+    /// set one of their own. Changing a password takes the current one instead.
+    /// </summary>
+    public bool MustSignInAgain { get; private set; }
+
     public int PasswordMinimumLength => accounts.CurrentValue.PasswordMinimumLength;
 
     public async Task<IActionResult> OnGetAsync()
@@ -52,6 +58,7 @@ public sealed class PasswordModel(
         }
 
         HasPassword = await userManager.HasPasswordAsync(user);
+        MustSignInAgain = !HasPassword && !await signInFlow.SignedInRecentlyAsync();
         return Page();
     }
 
@@ -63,6 +70,12 @@ public sealed class PasswordModel(
         }
 
         HasPassword = await userManager.HasPasswordAsync(user);
+        MustSignInAgain = !HasPassword && !await signInFlow.SignedInRecentlyAsync();
+        if (MustSignInAgain)
+        {
+            return Page();
+        }
+
         if (!HasPassword)
         {
             ModelState.Remove($"{nameof(Input)}.{nameof(Input.CurrentPassword)}");

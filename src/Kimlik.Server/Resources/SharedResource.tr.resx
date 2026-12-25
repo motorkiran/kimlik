@@ -1072,4 +1072,13 @@
   <data name="If you did not sign up, ignore this and close the page. Somebody else entered your address, and confirming it would let them use it." xml:space="preserve">
     <value>Siz kaydolmadıysanız bunu yok sayıp sayfayı kapatın. Adresinizi bir başkası girmiştir; doğrularsanız o kişi adresinizi kullanabilir.</value>
   </data>
+  <data name="For your security, sign in again before you connect an account." xml:space="preserve">
+    <value>Güvenliğiniz için, hesap bağlamadan önce yeniden giriş yapın.</value>
+  </data>
+  <data name="For your security, sign in again before you set a password." xml:space="preserve">
+    <value>Güvenliğiniz için, şifre belirlemeden önce yeniden giriş yapın.</value>
+  </data>
+  <data name="For your security, sign in again before you set up two-factor authentication." xml:space="preserve">
+    <value>Güvenliğiniz için, iki adımlı doğrulamayı kurmadan önce yeniden giriş yapın.</value>
+  </data>
 </root>

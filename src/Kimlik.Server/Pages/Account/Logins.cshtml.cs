@@ -10,7 +10,10 @@ using OpenIddict.Client.AspNetCore;
 
 namespace Kimlik.Server.Pages.Account;
 
-/// <summary>The accounts at other providers that the user signs in with: connected ones, and the rest to connect.</summary>
+/// <summary>
+/// The accounts at other providers that the user signs in with: connected ones, and the rest to connect. Connecting one
+/// takes a recent sign-in, so that someone holding a stolen session cannot connect an account of their own.
+/// </summary>
 public sealed class LoginsModel(
     UserManager<User> userManager,
     SignInFlow signInFlow,
@@ -23,14 +26,21 @@ public sealed class LoginsModel(
     /// <summary>The names of the providers the user has connected an account at.</summary>
     public IReadOnlySet<string> Connected { get; private set; } = new HashSet<string>();
 
+    public bool SignedInRecently { get; private set; }
+
     public string? Notice { get; private set; }
 
     public string? ErrorMessage { get; private set; }
 
     public async Task<IActionResult> OnGetAsync() => await ShowAsync();
 
-    public IActionResult OnPostConnect(string? provider)
+    public async Task<IActionResult> OnPostConnectAsync(string? provider)
     {
+        if (!await signInFlow.SignedInRecentlyAsync())
+        {
+            return await ShowAsync();
+        }
+
         if (providers.Find(provider) is null)
         {
             return RedirectToPage();
@@ -72,6 +82,7 @@ public sealed class LoginsModel(
             return Challenge();
         }
 
+        SignedInRecently = await signInFlow.SignedInRecentlyAsync();
         Providers = providers.All;
         Connected = (await userManager.GetLoginsAsync(user)).Select(login => login.LoginProvider).ToHashSet(StringComparer.Ordinal);
         return Page();

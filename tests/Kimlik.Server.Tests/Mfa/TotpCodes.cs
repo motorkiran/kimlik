@@ -17,8 +17,11 @@ internal static class TotpCodes
             await Task.Delay(TimeSpan.FromSeconds(11), TestContext.Current.CancellationToken);
         }
 
-        var secret = Base32.Decode(key)!;
-        var step = Totp.StepAt(DateTimeOffset.UtcNow);
-        return [.. new[] { step - 1, step, step + 1 }.Select(candidate => Totp.Compute(secret, candidate).ToString("D6", CultureInfo.InvariantCulture))];
+        var now = DateTimeOffset.UtcNow;
+        return [At(key, now - Totp.StepLength), At(key, now), At(key, now + Totp.StepLength)];
     }
+
+    /// <summary>The code an app shows at <paramref name="time"/>.</summary>
+    public static string At(string key, DateTimeOffset time) =>
+        Totp.Compute(Base32.Decode(key)!, Totp.StepAt(time)).ToString("D6", CultureInfo.InvariantCulture);
 }

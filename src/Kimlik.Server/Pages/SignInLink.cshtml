@@ -20,6 +20,14 @@
         <button type="submit" class="button button-secondary">@L["Cancel"]</button>
     </form>
 }
+else if (!Model.SignedInRecently)
+{
+    <p class="lead" id="sign-in-again">@L["For your security, sign in again before you connect an account."]</p>
+    <form method="post" asp-page-handler="Cancel" asp-route-returnUrl="@Model.ReturnUrl" class="actions">
+        <a class="button" href="@Model.SignInUrl">@L["Sign in again"]</a>
+        <button type="submit" class="button button-secondary">@L["Cancel"]</button>
+    </form>
+}
 else
 {
     <p class="lead" id="explanation">@L["Connect your {0} account to {1}? Then you can sign in with either.", provider, Model.SignedInAs]</p>
