@@ -12,6 +12,7 @@ namespace Kimlik.Server.Pages;
 /// Sets up an authenticator app during sign-in, for users whom the policy requires to have a second factor. The
 /// session starts once a code from the app confirms it, and the recovery codes are shown once.
 /// </summary>
+[NotWhileImpersonating]
 public sealed class SignInSetUpTwoFactorModel(
     SignInFlow signInFlow,
     TwoFactor twoFactor,

@@ -13,6 +13,7 @@ namespace Kimlik.Server.Pages;
 /// Links an account at a provider that matched no linked login: the person signs in to their Kimlik account first,
 /// which proves they own it, then confirms.
 /// </summary>
+[NotWhileImpersonating]
 public sealed class SignInLinkModel(
     UserManager<User> userManager,
     PendingLinks pendingLinks,

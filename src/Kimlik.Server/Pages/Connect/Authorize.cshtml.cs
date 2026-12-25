@@ -288,7 +288,8 @@ public sealed class AuthorizeModel(
     /// Adds what the session lacks: a second factor, when the account needs one (it became an administrator, say), the
     /// organization does or the app asked for one (<c>acr_values</c>); or a passkey, when the app asked for a
     /// phishing-resistant sign-in and the user has one. The user verifies a code or a passkey, or sets up an
-    /// authenticator, and comes back; a trusted browser counts as a second factor.
+    /// authenticator, and comes back; a trusted browser counts as a second factor. An administrator acting as the user
+    /// cannot.
     /// </summary>
     private async Task<IActionResult?> StepUpAsync(
         OpenIddictRequest request, User user, AuthenticateResult session, OrganizationResponse? organization, CancellationToken cancellationToken)
@@ -313,6 +314,12 @@ public sealed class AuthorizeModel(
         if (request.HasPromptValue(PromptValues.None))
         {
             return ForbidWith(Errors.InteractionRequired, needsPasskey ? "The user has to verify a passkey." : "The user has to verify a second factor.");
+        }
+
+        // Only the user adds a factor to their account. The session after a step-up would not name the administrator either.
+        if (SignInFlow.ActorOf(principal) is not null)
+        {
+            return RedirectToPage("/Impersonation", new { blocked = "true" });
         }
 
         var persistent = session.Properties?.IsPersistent == true;

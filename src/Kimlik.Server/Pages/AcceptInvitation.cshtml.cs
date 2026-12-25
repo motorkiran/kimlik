@@ -1,5 +1,6 @@
 using Kimlik.Application.Organizations;
 using Kimlik.Domain.Users;
+using Kimlik.Server.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -10,6 +11,7 @@ namespace Kimlik.Server.Pages;
 /// The page an invitation email links to. People sign in or create an account with the invited address, then
 /// join the organization.
 /// </summary>
+[NotWhileImpersonating(ChangesOnly = true)]
 public sealed class AcceptInvitationModel(
     FindInvitationHandler findInvitation,
     AcceptInvitationHandler acceptInvitation,

@@ -3,7 +3,9 @@ using System.Text;
 using System.Text.Json;
 using Kimlik.Application.Accounts;
 using Kimlik.Contracts.Management;
+using Kimlik.Domain.Access;
 using Kimlik.Domain.Users;
+using Kimlik.Server.Tests.Access;
 using Kimlik.Server.Tests.Accounts;
 using Kimlik.Server.Tests.Api;
 using Kimlik.Server.Tests.Mfa;
@@ -108,6 +110,31 @@ public sealed class SocialLoginTests(KimlikServerFixture server)
         using var later = new Browser(provider.Kimlik);
         (await SignInAsync(provider, later, profile)).Headers.Location!.OriginalString.ShouldBe("/");
         (await later.GetPageAsync("/")).Text.ShouldContain($"Signed in as {owner.Email}.");
+    }
+
+    [Fact]
+    public async Task AdministratorActingAsAUser_CannotConnectTheirOwnAccount()
+    {
+        var provider = await server.TestProviderAsync();
+        var administrator = await server.CreateUserAsync();
+        await server.AssignToUserAsync(administrator.Id, SystemRoles.Admin);
+        var user = await server.CreateUserAsync();
+        var profile = TestProfile.New(emailVerified: false);
+        using var browser = new Browser(provider.Kimlik);
+        using var signIn = await browser.SignInAsync(administrator.Email, administrator.Password);
+        using var started = await browser.SubmitAsync(await browser.GetPageAsync($"/impersonate/{user.Id}"));
+
+        using var offered = await SignInAsync(provider, browser, profile);
+        var location = offered.Headers.Location!.OriginalString;
+        location.ShouldStartWith("/signin/link");
+        using var page = await browser.GetAsync(location);
+        page.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe("/impersonation?blocked=true");
+
+        // Posting the form anyway connects nothing.
+        using var connected = await browser.SubmitAsync(
+            await browser.GetPageAsync("/impersonation"), action: location.Replace("/signin/link?", "/signin/link?handler=Connect&", StringComparison.Ordinal));
+        connected.Headers.Location!.OriginalString.ShouldBe("/impersonation?blocked=true");
+        (await LinkedUserAsync(profile)).ShouldBeNull();
     }
 
     [Fact]

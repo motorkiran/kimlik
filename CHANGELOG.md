@@ -14,6 +14,7 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 - The link in the verification email opens a page that asks to confirm the address, instead of verifying it when opened, so mail scanners and previews verify nothing. The page says to ignore it if you did not sign up.
 - The hosted pages check on every request that a session was not revoked, instead of every five minutes, and a sign-in waiting for its second factor ends when the account's credentials change.
 - Kimlik refuses to start with the master key or the administrator password published in `compose.yaml` when `Kimlik:Server:PublicUrl` is not this machine. An installation that already runs with the published key sets `Kimlik:Security:AllowPublishedMasterKey` to `true` to keep starting; the [deployment guide](docs/deployment.md#replacing-the-published-master-key) describes how to replace the key. The quick start on localhost works as before.
+- An administrator who signs in as a user can no longer connect an account at another provider, set up a second factor during sign-in or accept an invitation for that user. When an app asks for a second factor that the administrator did not use, Kimlik says that only the user can go on.
 - The admin panel asks before it marks an address as verified, and says what that keeps.
 
 ## [0.8.2] - 2026-12-24

@@ -2,12 +2,14 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Kimlik.Contracts;
+using Kimlik.Contracts.Management;
 using Kimlik.Domain.Access;
 using Kimlik.Domain.Auditing;
 using Kimlik.Server.Tests.Access;
 using Kimlik.Server.Tests.Accounts;
 using Kimlik.Server.Tests.Api;
 using Kimlik.Server.Tests.Oidc;
+using Kimlik.Server.Tests.Organizations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.EntityFrameworkCore.Models;
@@ -19,6 +21,9 @@ public sealed class ImpersonationTests(KimlikServerFixture server)
 {
     /// <summary>The page's own form, after the one in the banner that stops the impersonation.</summary>
     private const string PageForm = "section.card form";
+
+    /// <summary>Where the administrator learns that only the user may do this.</summary>
+    private const string Blocked = "/impersonation?blocked=true";
 
     [Fact]
     public async Task Administrator_SeesWhatTheUserSees_ChangesNothing_AndStops()
@@ -155,6 +160,62 @@ public sealed class ImpersonationTests(KimlikServerFixture server)
 
         refused.Text.ShouldContain("Your roles do not allow this.");
         refused.Document.QuerySelector("#impersonate").ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Administrator_CannotAddASecondFactorForTheUser(bool organizationRequiresIt)
+    {
+        // Setting one up would leave the administrator's authenticator on the account, and a session without their name.
+        var user = await server.CreateUserAsync();
+        var organization = await server.CreateOrganizationAsync(requireMfa: organizationRequiresIt, user.Id);
+        var client = await server.CreateWebClientAsync();
+        using var browser = await ImpersonateAsync(user);
+        AuthorizationRequest Request(string? prompt) => new(client.ClientId)
+        {
+            Organization = organization.Slug,
+            AcrValues = organizationRequiresIt ? null : "http://schemas.openid.net/pape/policies/2007/06/multi-factor",
+            Prompt = prompt,
+        };
+
+        using var stepUp = await browser.GetAsync(Request(prompt: null).Url);
+        stepUp.Headers.Location!.OriginalString.ShouldBe(Blocked);
+        using var silent = await browser.GetAsync(Request(prompt: "none").Url);
+        AuthorizationRequest.ReadCallback(silent)["error"].ShouldBe("interaction_required");
+
+        using var setUp = await browser.GetAsync("/signin/set-up-two-factor");
+        setUp.Headers.Location!.OriginalString.ShouldBe(Blocked);
+        (await browser.GetPageAsync("/account")).Document.QuerySelector("#impersonation").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Administrator_CannotAcceptAnInvitationForTheUser()
+    {
+        var user = await server.CreateUserAsync();
+        var organization = await server.CreateOrganizationAsync();
+        using var api = await server.CreateApiClientAsync();
+        using var invited = await api.Http.PostJsonAsync(
+            $"/api/v1/organizations/{organization.Id}/invitations", new CreateInvitationRequest { Email = user.Email });
+        var link = CapturingEmailSender.LinkIn(await server.Emails.WaitForAsync(user.Email, "invited to join"));
+        using var browser = await ImpersonateAsync(user);
+
+        using var accepted = await browser.SubmitAsync(await browser.GetPageAsync(link), formSelector: PageForm);
+
+        accepted.Headers.Location!.OriginalString.ShouldBe(Blocked);
+        (await server.QueryDatabaseAsync(context => context.Memberships.AnyAsync(member => member.UserId == user.Id))).ShouldBeFalse();
+    }
+
+    /// <summary>A browser in which an administrator, signed in with a password alone, acts as <paramref name="user"/>.</summary>
+    private async Task<Browser> ImpersonateAsync(TestUser user)
+    {
+        var administrator = await server.CreateUserAsync();
+        await server.AssignToUserAsync(administrator.Id, SystemRoles.Admin);
+        var browser = new Browser(server);
+        using var signIn = await browser.SignInAsync(administrator.Email, administrator.Password);
+        using var started = await browser.SubmitAsync(await browser.GetPageAsync($"/impersonate/{user.Id}"));
+        started.Headers.Location!.OriginalString.ShouldBe("/account");
+        return browser;
     }
 
     private static JsonElement Payload(string jwt) =>
