@@ -4,7 +4,7 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-## [0.8.3] - 2026-12-25
+## [0.8.3] - 2026-12-26
 
 Security fixes for every earlier version. **Upgrade every installation**, in the order below.
 
