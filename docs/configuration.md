@@ -25,13 +25,14 @@ A value changed at runtime is stored in the database. It overrides `appsettings.
 |---|---|
 | `ConnectionStrings:Kimlik` | The PostgreSQL connection string, such as `Host=db;Database=kimlik;Username=kimlik;Password=…`. PostgreSQL 16 or later. |
 | `Kimlik:Server:PublicUrl` | The address people and applications reach Kimlik at, such as `https://id.example.com/`. It is the token issuer and the base of every link in emails, so it is never taken from request headers. |
-| `Kimlik:Security:MasterKey` | 256 bits in base64 (`openssl rand -base64 32`). It encrypts what Kimlik keeps secret but must read back: token signing keys, the Data Protection key ring, authenticator secrets and webhook secrets. **Back it up**: without it, those cannot be read, and every user must set up two-factor authentication again. |
+| `Kimlik:Security:MasterKey` | 256 bits in base64 (`openssl rand -base64 32`). It encrypts what Kimlik keeps secret but must read back: token signing keys, the Data Protection key ring, authenticator secrets and webhook secrets. **Back it up**: without it, those cannot be read, and every user must set up two-factor authentication again. The key in `compose.yaml` is public, and Kimlik refuses to start with it unless `PublicUrl` is this machine (`localhost`, a name under it, or a loopback address). |
 
 ## Server
 
 | Setting | Default | Description |
 |---|---|---|
 | `Kimlik:Server:RequireHttps` | `true` | Refuses plain HTTP, and tells browsers to keep to HTTPS for a year (`Strict-Transport-Security`, without subdomains). Turn it off only for local development; behind a proxy that terminates TLS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` instead. |
+| `Kimlik:Security:AllowPublishedMasterKey` | `false` | Lets an installation that already runs with the master key of `compose.yaml` start on a public address until the [key is replaced](deployment.md#replacing-the-published-master-key). Never for a new one. |
 | `Kimlik:Admin:Enabled` | `true` | Whether this instance serves the admin panel under `/admin`. |
 | `Kimlik:Database:MigrateOnStartup` | `true` | Applies migrations, the bootstrap administrator and the provisioning file at startup. Turn it off to run `kimlik migrate` as a deployment step instead. |
 | `Kimlik:Provisioning:FilePath` | | A provisioning file to apply whenever the database is prepared; see [provisioning.md](provisioning.md). |
@@ -41,7 +42,7 @@ A value changed at runtime is stored in the database. It overrides `appsettings.
 | Setting | Description |
 |---|---|
 | `Kimlik:Bootstrap:AdminEmail` | The first administrator, created while the installation has no administrator. An existing account with this address is promoted only if it has verified the address. |
-| `Kimlik:Bootstrap:AdminPassword` | Their password. Set both or neither, and remove them once the administrator has signed in. |
+| `Kimlik:Bootstrap:AdminPassword` | Their password. Set both or neither, and remove them once the administrator has signed in. The password in `compose.yaml` is public, and is refused as its key is. |
 
 ## Accounts
 

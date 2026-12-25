@@ -40,6 +40,30 @@ docker run -d --name kimlik -p 8080:8080 \
 
 On the first start Kimlik creates its tables, its signing and encryption keys and the bootstrap administrator. Sign in at `https://id.example.com/admin`: administrators set up two-factor authentication first. Then remove the bootstrap password from the configuration.
 
+## With Compose
+
+[`compose.production.yaml`](../compose.production.yaml) runs Kimlik and PostgreSQL on one host, behind a reverse proxy on that host. It takes every secret from the environment and stops when one is missing, keeps two-factor authentication on for administrators, and publishes Kimlik on `127.0.0.1:8080` only. Do not use `compose.yaml` for this: its key and passwords are public, and Kimlik refuses to start with them on a public address.
+
+Put the settings in a file named `.env` next to it, which only you can read (`chmod 600 .env`), or let your secret manager set them:
+
+```bash
+KIMLIK_PUBLIC_URL=https://id.example.com/
+KIMLIK_MASTER_KEY='…'          # openssl rand -base64 32
+KIMLIK_POSTGRES_PASSWORD='…'   # openssl rand -hex 32; without ; ' or ", which the connection string would need quoted
+KIMLIK_EMAIL_FROM=no-reply@example.com
+KIMLIK_SMTP_HOST=smtp.example.com
+KIMLIK_SMTP_USERNAME='…'
+KIMLIK_SMTP_PASSWORD='…'
+KIMLIK_ADMIN_EMAIL=you@example.com
+KIMLIK_ADMIN_PASSWORD='…'
+```
+
+```bash
+docker compose -f compose.production.yaml up -d
+```
+
+`KIMLIK_PORT` and `KIMLIK_SMTP_PORT` change the ports from 8080 and 587. After the first sign-in, leave `KIMLIK_ADMIN_EMAIL` and `KIMLIK_ADMIN_PASSWORD` in the file with nothing after the `=`. Other [settings](configuration.md) go in a second file that you add with `-f`, so that a new version of this one replaces the old without losing them.
+
 ## On Kubernetes
 
 The Helm chart in [`charts/kimlik`](../charts/kimlik) installs Kimlik against a PostgreSQL that you run. Each release carries it as a package, `kimlik-<version>.tgz`.
@@ -105,10 +129,38 @@ Rate limits are kept per instance, so with *n* instances a client can make up to
 
 Back up the PostgreSQL database, and keep the master key safe but apart from the backups. A restored database needs the same master key: without it, the token keys, the Data Protection key ring, authenticator secrets and webhook secrets cannot be decrypted, and the installation does not become ready.
 
+### Replacing the published master key
+
+The key in `compose.yaml` and `appsettings.Development.json` is public, so whoever gets a copy of a database encrypted with it, such as a backup, can read its secrets. Kimlik refuses to start with it unless `Kimlik:Server:PublicUrl` is the machine itself. The key cannot be rotated in place: data encrypted with one key is unreadable with another.
+
+If your installation already runs with the published key, set `Kimlik__Security__AllowPublishedMasterKey=true` to keep it running, with a warning in the log at each start, and plan a maintenance window to replace the key. Users, passwords, passkeys, roles, organizations and clients stay. What was encrypted is lost:
+
+- Everyone signs in again, in every app, and APIs fetch the new signing keys.
+- Everyone who uses an authenticator app sets it up again, with new recovery codes. That includes administrators, so somebody who learned a password meanwhile could set theirs up first: ask people to sign in soon, and reset passwords you doubt.
+- You enter secrets again: those of OpenID Connect connections for single sign-on, and those set at runtime under **Settings**. You rotate the secret of each webhook endpoint and give the new one to its receiver.
+
+1. Note the single sign-on connections, webhook endpoints and runtime secrets you have. Stop every instance and back up the database.
+2. Remove what only the old key can read:
+
+   ```sql
+   BEGIN;
+   DELETE FROM kimlik.token_keys;
+   DELETE FROM kimlik.data_protection_keys;
+   DELETE FROM kimlik.oidc_tokens;
+   DELETE FROM kimlik.user_tokens;
+   UPDATE kimlik.users SET two_factor_enabled = false;
+   DELETE FROM kimlik.settings WHERE is_secret;
+   COMMIT;
+   ```
+3. Generate a key with `openssl rand -base64 32`, set it as `Kimlik__Security__MasterKey`, remove `Kimlik__Security__AllowPublishedMasterKey` and start Kimlik.
+4. Sign in, enter the secrets again, and rotate the webhook secrets.
+
+Backups from before still hold the old secrets under the published key: delete them once you no longer need them. If the database or a backup may have reached somebody else, treat the secrets in it as known to them, and replace them at the identity providers too.
+
 ## Hardening checklist
 
 - [ ] TLS everywhere, and `Kimlik:Server:RequireHttps` left on.
-- [ ] The master key from a secret manager, not from a file in the image.
+- [ ] The master key from a secret manager, not from a file in the image, and never the one in `compose.yaml`.
 - [ ] Registration set to `InviteOnly` or `Disabled` unless anyone may sign up.
 - [ ] The bootstrap password removed after the first sign-in.
 - [ ] The admin panel reachable only from where administrators work, or served from an internal instance.

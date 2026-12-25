@@ -13,6 +13,12 @@ public sealed class SecurityOptions
     /// </summary>
     public string MasterKey { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Lets an installation that already stored data under the key published in <c>compose.yaml</c> start on a public
+    /// address until its key is replaced. Never set it for a new installation.
+    /// </summary>
+    public bool AllowPublishedMasterKey { get; set; }
+
     internal static bool IsValidMasterKey(string? value)
     {
         Span<byte> buffer = stackalloc byte[MasterKeySizeInBytes + 1];

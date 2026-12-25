@@ -23,6 +23,7 @@ internal static class OidcServiceCollectionExtensions
                 options => options.IsValid(),
                 $"{ServerOptions.SectionName}:PublicUrl must be an absolute URL, using HTTPS unless RequireHttps is false.")
             .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<ServerOptions>, PublishedDefaults>();
 
         services.AddOptions<TokenOptions>()
             .BindConfiguration(TokenOptions.SectionName)

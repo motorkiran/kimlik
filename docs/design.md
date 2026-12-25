@@ -365,7 +365,7 @@ Kimlik delivers signed webhooks to application backends.
 ```
 Kimlik/
 ├─ Kimlik.slnx
-├─ global.json · Directory.Build.props · Directory.Packages.props · .editorconfig · compose.yaml
+├─ global.json · Directory.Build.props · Directory.Packages.props · .editorconfig · compose.yaml · compose.production.yaml
 ├─ src/
 │  ├─ Kimlik.Domain/          Entities, value objects, domain rules and errors
 │  ├─ Kimlik.Contracts/       Public API request/response models (shared with the SDK)
@@ -1099,7 +1099,8 @@ Apps that want organization management inside their own pages, instead of linkin
 ## 13. Deployment and operations
 
 - **Distribution:** a multi-arch container image on GitHub Container Registry. It runs as non-root on a chiseled base image and is built with the .NET SDK container tooling. SDK packages are published on NuGet.
-- **Compose:** `compose.yaml` at the repository root runs PostgreSQL and Mailpit (a local inbox for development email); its `app` profile adds the released Kimlik image, or the one `KIMLIK_IMAGE` names.
+- **Compose:** `compose.yaml` at the repository root runs PostgreSQL and Mailpit (a local inbox for development email); its `app` profile adds the released Kimlik image, or the one `KIMLIK_IMAGE` names. It is for the machine it runs on, so that trying Kimlik takes one file and no settings, and its master key and administrator password are public. `compose.production.yaml` runs Kimlik and PostgreSQL on one host behind a proxy on that host: every secret comes from the environment and Compose stops when one is missing, administrators need MFA, and the port is published on `127.0.0.1` only, since Kimlik believes the forwarded headers of whoever reaches it.
+- **Published defaults:** unless `PublicUrl` is a loopback address or a name under `localhost`, Kimlik refuses to start with the published administrator password or master key, and says what to do. An installation that already stored data under the published key cannot simply change it, since the key cannot be rotated in place; `Kimlik:Security:AllowPublishedMasterKey` lets it start, with a warning in the log each time, until the operator replaces the key as the deployment guide describes. The password needs no such setting, since it only ever creates the first administrator.
 - **Kubernetes:** a Helm chart in `charts/kimlik`, versioned with Kimlik, which releases attach as a package.
   - **What it installs:** a Deployment, a Service and, when asked, an Ingress, a migration Job and a PodDisruptionBudget. It brings no PostgreSQL: the database is the operator's, as are its backups.
   - **Secrets:** the connection string and the master key come from a Secret, with the SMTP and bootstrap passwords when there are any. Operators name one they made (`secret.existingSecret`), or give the values and let the chart make it, which suits trying it out. The chart never makes up a master key, since a key that is lost with the release takes the installation's data with it.

@@ -1,0 +1,68 @@
+# Kimlik in production on one host, behind a reverse proxy on that host that terminates TLS.
+# docs/deployment.md explains the settings and has an example of the .env file next to this one:
+#   docker compose -f compose.production.yaml up -d
+# Every secret comes from the environment, and Compose stops when one is missing.
+name: kimlik-production
+
+services:
+  postgres:
+    image: docker.io/library/postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kimlik
+      POSTGRES_USER: kimlik
+      POSTGRES_PASSWORD: ${KIMLIK_POSTGRES_PASSWORD:?set the password of the database}
+    # No published port: only Kimlik reaches the database.
+    networks: [database]
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username=kimlik --dbname=kimlik"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  kimlik:
+    image: ghcr.io/motorkiran/kimlik:0.8.2
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Kimlik: Host=postgres;Database=kimlik;Username=kimlik;Password=${KIMLIK_POSTGRES_PASSWORD:?set the password of the database}
+      Kimlik__Server__PublicUrl: ${KIMLIK_PUBLIC_URL:?set the address people see, such as https://id.example.com/}
+      # openssl rand -base64 32. Back it up apart from the database, which cannot be read without it.
+      Kimlik__Security__MasterKey: ${KIMLIK_MASTER_KEY:?set your own master key}
+      Kimlik__Email__FromAddress: ${KIMLIK_EMAIL_FROM:?set the address emails come from}
+      Kimlik__Email__Smtp__Host: ${KIMLIK_SMTP_HOST:?set the SMTP server}
+      Kimlik__Email__Smtp__Port: ${KIMLIK_SMTP_PORT:-587}
+      Kimlik__Email__Smtp__Username: ${KIMLIK_SMTP_USERNAME:?set the user of the SMTP server}
+      Kimlik__Email__Smtp__Password: ${KIMLIK_SMTP_PASSWORD:?set the password of the SMTP server}
+      # The first administrator. Once they have signed in, leave both empty (KIMLIK_ADMIN_PASSWORD=).
+      Kimlik__Bootstrap__AdminEmail: ${KIMLIK_ADMIN_EMAIL?set the first administrator's address, or leave it empty once they exist}
+      Kimlik__Bootstrap__AdminPassword: ${KIMLIK_ADMIN_PASSWORD?set the first administrator's password, or leave it empty once they exist}
+      Kimlik__Mfa__RequireForAdministrators: "true"
+      # Kimlik takes the client's address and the scheme from the proxy's X-Forwarded-For and X-Forwarded-Proto. It
+      # believes whoever reaches its port, so publish the port on this host only, where the proxy is.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${KIMLIK_PORT:-8080}:8080"
+    networks: [default, database]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "dotnet", "/app/Kimlik.Server.dll", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+networks:
+  default:
+  database:
+    internal: true
+
+volumes:
+  postgres-data:

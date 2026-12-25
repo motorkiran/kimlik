@@ -65,6 +65,8 @@ public static class DependencyInjection
 
         services.AddOptions<BootstrapOptions>()
             .BindConfiguration(BootstrapOptions.SectionName)
+            // Compose files pass an unset variable on as an empty one.
+            .PostConfigure(options => options.AdminEmail = string.IsNullOrEmpty(options.AdminEmail) ? null : options.AdminEmail)
             .ValidateDataAnnotations()
             .Validate(options => options.IsValid(), $"{BootstrapOptions.SectionName}: set both AdminEmail and AdminPassword, or neither.")
             .ValidateOnStart();
