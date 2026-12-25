@@ -158,6 +158,7 @@ public sealed class ChangePasswordInput
     [Display(Name = "New password")]
     public string Password { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Enter the same password twice.")]
     [Compare(nameof(Password), ErrorMessage = "Enter the same password twice.")]
     [DataType(DataType.Password)]
     [Display(Name = "Confirm new password")]

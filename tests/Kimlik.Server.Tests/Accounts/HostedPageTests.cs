@@ -173,6 +173,25 @@ public sealed class HostedPageTests(KimlikServerFixture server)
     }
 
     [Theory]
+    [InlineData("/reset-password?userId=0198f0a0-0000-7000-8000-000000000001&token=any")]
+    [InlineData("/account/password")]
+    public async Task NewPasswordNotRepeated_IsAskedFor_InTheLanguageOfThePage(string path)
+    {
+        using var browser = new Browser(server, acceptLanguage: "tr");
+        var user = await server.CreateUserAsync();
+        (await browser.SignInAsync(user.Email, user.Password)).Dispose();
+
+        using var submitted = await browser.SubmitAsync(await browser.GetPageAsync(path), new Dictionary<string, string>
+        {
+            ["Input.CurrentPassword"] = user.Password,
+            ["Input.Password"] = "a brand new passphrase",
+        });
+
+        var page = await Browser.ReadPageAsync(submitted);
+        page.Document.QuerySelector("[data-valmsg-for='Input.ConfirmPassword']")!.TextContent.ShouldBe("Aynı şifreyi iki kez girin.");
+    }
+
+    [Theory]
     [InlineData("PrivacyUrl")]
     [InlineData("HomeUrl")]
     public async Task LinkThatIsNotAWebAddress_StopsKimlikFromStarting(string setting)
