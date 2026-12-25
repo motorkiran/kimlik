@@ -25,7 +25,7 @@ This builds `kimlik:latest`. Push it to your registry, or use `-p:ContainerRegis
 ## Run it
 
 ```bash
-docker run -d --name kimlik -p 8080:8080 \
+docker run -d --name kimlik -p 127.0.0.1:8080:8080 \
   -e ConnectionStrings__Kimlik="Host=db;Database=kimlik;Username=kimlik;Password=…" \
   -e Kimlik__Server__PublicUrl=https://id.example.com/ \
   -e Kimlik__Security__MasterKey=… \
@@ -37,6 +37,8 @@ docker run -d --name kimlik -p 8080:8080 \
   -e ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
   ghcr.io/motorkiran/kimlik:0.8.2
 ```
+
+`-p 127.0.0.1:8080:8080` keeps the port to the machine itself, where the reverse proxy runs. Without the address, Docker opens it on every network interface, often past the host's firewall, and callers could go around the proxy: see [Behind a reverse proxy](#behind-a-reverse-proxy).
 
 On the first start Kimlik creates its tables, its signing and encryption keys and the bootstrap administrator. Sign in at `https://id.example.com/admin`: administrators set up two-factor authentication first. Then remove the bootstrap password from the configuration.
 
@@ -78,7 +80,9 @@ The Secret holds the connection string and the master key. The chart's [README](
 
 ## Behind a reverse proxy
 
-Terminate TLS at the proxy and forward to port 8080. With `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, Kimlik takes the client address and scheme from the `X-Forwarded-For` and `X-Forwarded-Proto` headers; only let your proxy set them. Rate limits, the audit log and the secure cookies depend on them.
+Terminate TLS at the proxy and forward to port 8080. With `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, Kimlik takes the client address and scheme from the `X-Forwarded-For` and `X-Forwarded-Proto` headers; rate limits, the audit log and the secure cookies depend on them.
+
+Kimlik believes these headers from whoever connects, so only the proxy may reach its port; anybody else could make up an address. Publish the port on `127.0.0.1` when the proxy runs on the same host. When it runs in a container, put both on a Docker network of their own and publish no port for Kimlik. When it runs on another host, publish the port on a private address and let only the proxy through the firewall. The proxy must add the client's address to `X-Forwarded-For` itself, and set `X-Forwarded-Proto` instead of passing on what the client sent.
 
 The proxy must pass WebSocket connections on `/_blazor` through, for the admin panel.
 
@@ -159,6 +163,7 @@ Backups from before still hold the old secrets under the published key: delete t
 
 ## Hardening checklist
 
+- [ ] Only the reverse proxy can reach Kimlik's port: from outside, `http://<host>:8080` does not answer.
 - [ ] TLS everywhere, and `Kimlik:Server:RequireHttps` left on.
 - [ ] The master key from a secret manager, not from a file in the image, and never the one in `compose.yaml`.
 - [ ] Registration set to `InviteOnly` or `Disabled` unless anyone may sign up.

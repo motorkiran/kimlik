@@ -17,6 +17,7 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 - An administrator who signs in as a user can no longer connect an account at another provider, set up a second factor during sign-in or accept an invitation for that user. When an app asks for a second factor that the administrator did not use, Kimlik says that only the user can go on.
 - Marking a user's address as verified and sending them a password reset are refused, as other changes are, when the user has system permissions that the caller does not.
 - On the hosted pages, connecting an account at another provider, setting a first password and setting up an authenticator app take a sign-in within the last ten minutes, as adding a passkey or a phone number already did. Otherwise the page asks to sign in again and goes on from there.
+- The deployment guide publishes Kimlik's port on `127.0.0.1` only, and explains why nothing but the reverse proxy may reach it. If you followed the earlier example, change `-p 8080:8080` to `-p 127.0.0.1:8080:8080`.
 - The admin panel asks before it marks an address as verified, and says what that keeps.
 
 ## [0.8.2] - 2026-12-24

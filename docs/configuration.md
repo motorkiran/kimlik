@@ -31,7 +31,7 @@ A value changed at runtime is stored in the database. It overrides `appsettings.
 
 | Setting | Default | Description |
 |---|---|---|
-| `Kimlik:Server:RequireHttps` | `true` | Refuses plain HTTP, and tells browsers to keep to HTTPS for a year (`Strict-Transport-Security`, without subdomains). Turn it off only for local development; behind a proxy that terminates TLS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` instead. |
+| `Kimlik:Server:RequireHttps` | `true` | Refuses plain HTTP, and tells browsers to keep to HTTPS for a year (`Strict-Transport-Security`, without subdomains). Turn it off only for local development; behind a proxy that terminates TLS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` instead, and let only the proxy [reach the port](deployment.md#behind-a-reverse-proxy). |
 | `Kimlik:Security:AllowPublishedMasterKey` | `false` | Lets an installation that already runs with the master key of `compose.yaml` start on a public address until the [key is replaced](deployment.md#replacing-the-published-master-key). Never for a new one. |
 | `Kimlik:Admin:Enabled` | `true` | Whether this instance serves the admin panel under `/admin`. |
 | `Kimlik:Database:MigrateOnStartup` | `true` | Applies migrations, the bootstrap administrator and the provisioning file at startup. Turn it off to run `kimlik migrate` as a deployment step instead. |
