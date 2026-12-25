@@ -291,6 +291,28 @@ public sealed class UserApiTests(KimlikServerFixture server)
         CapturingEmailSender.LinkIn(await server.Emails.WaitForAsync(user.Email, "Reset your")).ShouldStartWith("/reset-password");
     }
 
+    [Theory]
+    [InlineData("verify-email")]
+    [InlineData("send-password-reset")]
+    public async Task EmailActions_OnAUserWithMoreAccess_AreRefused(string action)
+    {
+        var administrator = await server.CreateUserAsync(emailConfirmed: false);
+        await server.AssignToUserAsync(administrator.Id, SystemRoles.Admin);
+        using var support = await server.CreateApiClientAsync(await server.CreateRoleWithAsync(SystemPermissions.UsersWrite));
+
+        using var response = await support.Http.PostAsync($"{Users}/{administrator.Id}/{action}");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await response.ReadProblemCodeAsync()).ShouldBe("access.privilege_escalation");
+        var subject = administrator.Id.ToString();
+        var (verified, audited) = await server.QueryDatabaseAsync(async context => (
+            await context.Users.Where(user => user.Id == administrator.Id).Select(user => user.EmailConfirmed).SingleAsync(),
+            await context.AuditEvents.AnyAsync(audit => audit.SubjectId == subject
+                && (audit.Action == AuditActions.UserEmailVerified || audit.Action == AuditActions.UserPasswordResetRequested))));
+        verified.ShouldBeFalse();
+        audited.ShouldBeFalse();
+    }
+
     [Fact]
     public async Task Sessions_AreListed_AndSignedOutOneByOneOrEverywhere()
     {
