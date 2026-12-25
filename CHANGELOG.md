@@ -6,11 +6,13 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 
 ## [0.8.3] - 2026-12-25
 
-Security fixes for every earlier version. **Upgrade every installation**, in this order:
+Security fixes for every earlier version. **Upgrade every installation**, in the order below.
+
+If your image tag moves, as `latest` does in `compose.yaml`, the next pull already starts 0.8.3. Until you have gone through steps 1 to 3 and backed up the database, set the tag to the version you run now and turn automatic updates off. If Kimlik stopped starting after a pull, step 1 says what to set or remove; your data is still there.
 
 1. Compare your settings with `compose.yaml`, unless `Kimlik:Server:PublicUrl` is a localhost address. Private addresses and names inside your network count as public. If neither point applies, the configuration needs no change.
    - `Kimlik:Security:MasterKey` is the key published there: set `Kimlik__Security__AllowPublishedMasterKey=true`, or Kimlik does not start. Do not just change the key, which would leave the stored data unreadable.
-   - `Kimlik:Bootstrap:AdminPassword` is the password published there: remove `Kimlik:Bootstrap:AdminEmail` and `Kimlik:Bootstrap:AdminPassword`. If an administrator ever had that password, change it, also when the settings are long gone: Kimlik only sees the settings.
+   - `Kimlik:Bootstrap:AdminPassword` is the password published there: remove `Kimlik:Bootstrap:AdminEmail` and `Kimlik:Bootstrap:AdminPassword`, or Kimlik does not start. If an administrator ever had that password, change it, also when the settings are long gone: Kimlik only sees the settings.
 2. Make sure that only the reverse proxy reaches Kimlik's port, for example with `-p 127.0.0.1:8080:8080` instead of `-p 8080:8080`.
 3. If `Kimlik:Accounts:RequireVerifiedEmail` is `false`, ask people to confirm their address with the link Kimlik sends (`/verify-email/resend` sends another), or mark addresses you know as verified. Whoever uses an emailed code or a password reset before that starts afresh, as described below.
 4. Back up the database and start the new image on every instance. The database schema stays the same, so 0.8.2 still runs on it. Sessions, app sign-ins, tokens and API keys survive; only somebody who is between their password and their second factor at that moment starts again.
