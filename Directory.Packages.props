@@ -61,7 +61,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Email">
-    <PackageVersion Include="Fluid.Core" Version="2.41.2" />
+    <PackageVersion Include="Fluid.Core" Version="3.0.1" />
     <PackageVersion Include="MailKit" Version="4.18.2" />
   </ItemGroup>
 
