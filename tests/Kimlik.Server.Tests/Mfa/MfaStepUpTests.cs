@@ -53,12 +53,14 @@ public sealed class MfaStepUpTests(KimlikServerFixture server)
         using var signIn = await browser.SignInAsync(user.Email, user.Password);
 
         // Set up after the session started, so the session itself rests on the password alone.
-        var factor = await server.EnableMfaAsync(user.Id);
+        var off = await browser.GetPageAsync("/account/two-factor");
+        var setup = await Browser.ReadPageAsync(await browser.SubmitAsync(off, new Dictionary<string, string>(), "#set-up"));
+        var codes = await TotpCodes.NextThreeAsync(setup.Document.GetElementById("secret")!.TextContent.Replace(" ", string.Empty, StringComparison.Ordinal));
+        using var enabled = await browser.SubmitAsync(setup, new Dictionary<string, string> { ["Code"] = codes[0] }, "#confirm");
         var request = new AuthorizationRequest(client.ClientId) { Organization = organization.Slug };
 
         using var stepUp = await browser.GetAsync(request.Url);
         var challenge = await browser.GetPageAsync(stepUp.Headers.Location!.OriginalString);
-        var codes = await TotpCodes.NextThreeAsync(factor.Secret);
         using var verified = await browser.SubmitAsync(challenge, new Dictionary<string, string> { ["Input.Code"] = codes[1] });
         using var callback = await browser.FollowAsync(await browser.GetAsync(verified.Headers.Location!.OriginalString));
 

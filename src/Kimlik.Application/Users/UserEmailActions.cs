@@ -6,7 +6,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kimlik.Application.Users;
 
-/// <summary>Marks the address of a user as verified, for example after it was verified by another system.</summary>
+/// <summary>
+/// Marks the address of a user as verified, for example after it was verified by another system. The caller vouches that
+/// whoever set the account up owns the address, so its password and other ways to sign in stay.
+/// </summary>
 public sealed class VerifyUserEmailHandler(IKimlikDbContext context, IAuditLog auditLog, TimeProvider timeProvider)
 {
     public async Task<Result> HandleAsync(Guid userId, CancellationToken cancellationToken)

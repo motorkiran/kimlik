@@ -102,6 +102,7 @@ public sealed class SignInFlow(
     private const string StepClaim = "kimlik:step";
     private const string FirstFactorClaim = "kimlik:first_factor";
     private const string PasskeyOnlyClaim = "kimlik:passkey_only";
+    private const string SecurityStampClaim = "kimlik:security_stamp";
 
     /// <summary>
     /// What follows a correct first factor. An authenticator app always asks for its code; a passkey verifies the second
@@ -366,7 +367,10 @@ public sealed class SignInFlow(
             ? DateTimeOffset.FromUnixTimeSeconds(seconds)
             : session.Properties?.IssuedUtc;
 
-    /// <summary>Holds the sign-in until the second factor is verified or set up.</summary>
+    /// <summary>
+    /// Holds the sign-in until the second factor is verified or set up. It ends when the user's security stamp changes, as
+    /// after a password reset, so that whoever knew the old password cannot finish it.
+    /// </summary>
     public Task DeferAsync(User user, bool persistent, SignInStep step, string? provider, string firstFactor, bool passkeyOnly = false)
     {
         var identity = new ClaimsIdentity(IdentityConstants.TwoFactorUserIdScheme);
@@ -374,6 +378,7 @@ public sealed class SignInFlow(
         identity.AddClaim(new Claim(PersistentClaim, persistent ? "true" : "false"));
         identity.AddClaim(new Claim(StepClaim, step.ToString()));
         identity.AddClaim(new Claim(FirstFactorClaim, firstFactor));
+        identity.AddClaim(new Claim(SecurityStampClaim, user.SecurityStamp ?? string.Empty));
         if (passkeyOnly)
         {
             identity.AddClaim(new Claim(PasskeyOnlyClaim, "true"));
@@ -387,13 +392,27 @@ public sealed class SignInFlow(
         return signInManager.Context.SignInAsync(IdentityConstants.TwoFactorUserIdScheme, new ClaimsPrincipal(identity));
     }
 
+    /// <summary>
+    /// Keeps the sign-in waiting to set up a second factor, and the session it steps up if there is one, once the new
+    /// authenticator key updated the user's security stamp.
+    /// </summary>
+    public async Task KeepPendingSetUpAsync(PendingSignIn pending)
+    {
+        await DeferAsync(pending.User, pending.Persistent, SignInStep.SetUp, pending.Provider, pending.FirstFactor, pending.PasskeyOnly);
+        if (signInManager.UserManager.GetUserId(signInManager.Context.User) == pending.User.Id.ToString())
+        {
+            await RenewAsync();
+        }
+    }
+
     /// <summary>The sign-in waiting for <paramref name="step"/>, if there is one.</summary>
     public async Task<PendingSignIn?> PendingAsync(SignInStep step)
     {
         var pending = await signInManager.Context.AuthenticateAsync(IdentityConstants.TwoFactorUserIdScheme);
         if (pending.Principal?.FindFirstValue(StepClaim) != step.ToString()
             || await signInManager.UserManager.FindByIdAsync(pending.Principal.FindFirstValue(ClaimTypes.Name)!) is not { } user
-            || !user.CanSignIn)
+            || !user.CanSignIn
+            || pending.Principal.FindFirstValue(SecurityStampClaim) != (user.SecurityStamp ?? string.Empty))
         {
             return null;
         }

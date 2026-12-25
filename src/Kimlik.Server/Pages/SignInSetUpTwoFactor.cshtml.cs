@@ -38,25 +38,27 @@ public sealed class SignInSetUpTwoFactorModel(
 
     public async Task<IActionResult> OnGetAsync()
     {
-        if (await signInFlow.PendingAsync(SignInStep.SetUp) is not { User: var user })
+        if (await signInFlow.PendingAsync(SignInStep.SetUp) is not { } pending)
         {
             return RedirectToPage("/SignIn", new { ReturnUrl });
         }
 
-        await ShowKeyAsync(user);
+        await ShowKeyAsync(pending);
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
-        if (await signInFlow.PendingAsync(SignInStep.SetUp) is not ({ } user, var persistent, var provider, var firstFactor))
+        if (await signInFlow.PendingAsync(SignInStep.SetUp) is not { } pending)
         {
             return RedirectToPage("/SignIn", new { ReturnUrl });
         }
 
+        var (user, persistent, provider, firstFactor) = pending;
+
         if (!ModelState.IsValid || !throttle.TryAcquire(ThrottledAction.SignIn, HttpContext))
         {
-            await ShowKeyAsync(user);
+            await ShowKeyAsync(pending);
             return Page();
         }
 
@@ -64,7 +66,7 @@ public sealed class SignInSetUpTwoFactorModel(
         if (confirmed.IsFailure)
         {
             ErrorMessage = localizer["That code is not right. Check it and try again."];
-            await ShowKeyAsync(user);
+            await ShowKeyAsync(pending);
             return Page();
         }
 
@@ -73,6 +75,13 @@ public sealed class SignInSetUpTwoFactorModel(
         return Page();
     }
 
-    private async Task ShowKeyAsync(Domain.Users.User user) =>
-        Key = AuthenticatorKeyView.For((await twoFactor.PendingSetupAsync(user)).Value);
+    private async Task ShowKeyAsync(PendingSignIn pending)
+    {
+        var securityStamp = pending.User.SecurityStamp;
+        Key = AuthenticatorKeyView.For((await twoFactor.PendingSetupAsync(pending.User)).Value);
+        if (pending.User.SecurityStamp != securityStamp)
+        {
+            await signInFlow.KeepPendingSetUpAsync(pending);
+        }
+    }
 }

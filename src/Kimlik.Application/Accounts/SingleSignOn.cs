@@ -1,6 +1,5 @@
 using System.Text;
 using Kimlik.Application.Abstractions;
-using Kimlik.Application.Mfa;
 using Kimlik.Application.Organizations;
 using Kimlik.Domain.Auditing;
 using Kimlik.Domain.Common;
@@ -105,16 +104,14 @@ public sealed record SsoIdentity(
 /// first one made; the first needs an address in the connection's domains, and links the account with that address or
 /// creates one, verified, as the provider vouches for the address; only an account whose address is the very one the
 /// provider vouches for is linked, not one that reads the same in other letters. When the address of the account was not
-/// verified yet, the link is the first proof that the person owns it, as a password reset is: what the account signed in
-/// with before goes, its password, passkeys, second factor, phone number and accounts at other providers, and its
-/// sessions end. The account joins the organization if it is not a member yet.
+/// verified yet, the link is the first proof that the person owns it, so the account is handed to them
+/// (<see cref="AddressOwnership"/>). The account joins the organization if it is not a member yet.
 /// </summary>
 public sealed class SsoSignInHandler(
     UserManager<User> userManager,
     ExternalLogins logins,
     RegisterExternalUserHandler register,
-    TwoFactor twoFactor,
-    IUserSessions sessions,
+    AddressOwnership ownership,
     IKimlikDbContext context,
     IAuditLog auditLog,
     TimeProvider timeProvider)
@@ -192,11 +189,7 @@ public sealed class SsoSignInHandler(
 
         if (!user.EmailConfirmed)
         {
-            await ClearCredentialsAsync(user);
-            user.EmailConfirmed = true;
-            await userManager.UpdateAsync(user);
-            await userManager.UpdateSecurityStampAsync(user);
-            await sessions.RevokeAllAsync(user.Id, cancellationToken);
+            await ownership.HandOverAsync(user, "sso", cancellationToken);
         }
 
         var added = await logins.AddAsync(user, login);
@@ -207,48 +200,6 @@ public sealed class SsoSignInHandler(
 
         auditLog.Record(AuditActions.UserLoginLinked, AuditSubject.User(user.Id), new Dictionary<string, object?> { ["provider"] = login.Provider }, AuditActor.User(user.Id));
         return user;
-    }
-
-    /// <summary>
-    /// Removes what an account whose address was never verified signs in with: whoever registered it may not be the
-    /// person the provider vouches for, as a password reset assumes too.
-    /// </summary>
-    private async Task ClearCredentialsAsync(User user)
-    {
-        var reason = new Dictionary<string, object?> { ["reason"] = "sso" };
-        foreach (var earlier in await userManager.GetLoginsAsync(user))
-        {
-            await userManager.RemoveLoginAsync(user, earlier.LoginProvider, earlier.ProviderKey);
-            auditLog.Record(
-                AuditActions.UserLoginUnlinked,
-                AuditSubject.User(user.Id),
-                new Dictionary<string, object?> { ["provider"] = earlier.LoginProvider, ["reason"] = "sso" },
-                AuditActor.User(user.Id));
-        }
-
-        if (await userManager.HasPasswordAsync(user))
-        {
-            await userManager.RemovePasswordAsync(user);
-            auditLog.Record(AuditActions.UserPasswordRemoved, AuditSubject.User(user.Id), reason, AuditActor.User(user.Id));
-        }
-
-        foreach (var passkey in await userManager.GetPasskeysAsync(user))
-        {
-            await userManager.RemovePasskeyAsync(user, passkey.CredentialId);
-            auditLog.Record(AuditActions.UserPasskeyRemoved, AuditSubject.User(user.Id), reason, AuditActor.User(user.Id));
-        }
-
-        if (user.TwoFactorEnabled || await userManager.GetAuthenticatorKeyAsync(user) is not null)
-        {
-            await twoFactor.ClearAsync(user);
-            auditLog.Record(AuditActions.UserMfaReset, AuditSubject.User(user.Id), reason, AuditActor.User(user.Id));
-        }
-
-        if (user.PhoneNumber is not null)
-        {
-            await userManager.SetPhoneNumberAsync(user, null);
-            auditLog.Record(AuditActions.UserPhoneNumberRemoved, AuditSubject.User(user.Id), reason, AuditActor.User(user.Id));
-        }
     }
 
     /// <summary>Whether two addresses are the same: letters only match in another case when both addresses are plain ASCII.</summary>

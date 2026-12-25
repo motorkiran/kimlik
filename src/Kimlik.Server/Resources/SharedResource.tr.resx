@@ -1054,4 +1054,13 @@
   <data name="This sign-in can no longer be completed. Start again from the application." xml:space="preserve">
     <value>Bu giriş artık tamamlanamaz. Uygulamadan yeniden başlayın.</value>
   </data>
+  <data name="Nobody had confirmed it before, so somebody else could have created this account with your address. To keep them out, we removed the password and the other ways to sign in that the account had." xml:space="preserve">
+    <value>Bu adres daha önce doğrulanmamıştı; hesabı sizin adresinizle bir başkası açmış olabilir. O kişi giremesin diye hesabın şifresini ve diğer giriş yollarını kaldırdık.</value>
+  </data>
+  <data name="Choose a new password, or go on without one and sign in with codes sent to your email." xml:space="preserve">
+    <value>Yeni bir şifre belirleyin ya da şifresiz devam edip e-postanıza gönderilen kodlarla giriş yapın.</value>
+  </data>
+  <data name="Go on without a password" xml:space="preserve">
+    <value>Şifresiz devam et</value>
+  </data>
 </root>

@@ -152,6 +152,23 @@ public sealed class ApiKeyStore(IKimlikDbContext context, IAuditLog auditLog, Ti
         return Result.Success();
     }
 
+    /// <summary>
+    /// Revokes the user's own keys, for the owner of the address of an account that somebody else may have registered. The
+    /// caller saves.
+    /// </summary>
+    internal async Task RevokeAllOfUserAsync(Guid userId, string reason, CancellationToken cancellationToken)
+    {
+        foreach (var key in await context.ApiKeys.Where(key => key.UserId == userId && key.RevokedAt == null).ToListAsync(cancellationToken))
+        {
+            key.Revoke(timeProvider.GetUtcNow());
+            auditLog.Record(
+                AuditActions.ApiKeyRevoked,
+                AuditSubject.ApiKey(key.Id),
+                new Dictionary<string, object?> { ["name"] = key.Name, ["prefix"] = key.Prefix, ["user"] = userId, ["reason"] = reason },
+                AuditActor.User(userId));
+        }
+    }
+
     internal async Task<ILookup<Guid, string>> PermissionsOfAsync(IReadOnlyCollection<Guid> keyIds, CancellationToken cancellationToken) =>
         (await context.ApiKeyPermissions
             .Where(link => keyIds.Contains(link.ApiKeyId))

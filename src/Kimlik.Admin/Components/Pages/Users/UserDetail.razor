@@ -354,7 +354,8 @@ else if (_user is { } user)
 
     private async Task VerifyEmailAsync()
     {
-        if (await ChangeAsync<VerifyUserEmailHandler>(SystemPermissions.UsersWrite, handler => handler.HandleAsync(Id, Aborted), "The email address is verified."))
+        if (await ConfirmAsync("Mark the email as verified?", "Only do this when you know that the person who set up this account owns the address: their password and other ways to sign in stay. To hand the account to the owner of the address instead, send a password reset.", "Mark as verified")
+            && await ChangeAsync<VerifyUserEmailHandler>(SystemPermissions.UsersWrite, handler => handler.HandleAsync(Id, Aborted), "The email address is verified."))
         {
             await LoadAsync();
         }

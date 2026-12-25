@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Kimlik.Application.Accounts;
 using Kimlik.Application.Captcha;
-using Kimlik.Domain.Common;
 using Kimlik.Domain.Users;
 using Kimlik.Server.Captcha;
 using Kimlik.Server.Hosting;
@@ -95,19 +94,37 @@ public sealed class SignInCodeModel(
             return TooManyAttempts();
         }
 
-        Result<User> verified = pending.Channel == SignInCodeChannel.Sms
-            ? await phoneSignIn.VerifyAsync(pending.Address, Input.Code, cancellationToken)
-            : await emailSignIn.VerifyAsync(pending.Address, Input.Code, cancellationToken);
-        if (verified.IsFailure)
+        var returnUrl = AccountLinks.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/";
+        User user;
+        string firstFactor;
+        if (pending.Channel == SignInCodeChannel.Sms)
         {
-            ErrorMessage = localizer["That code is not right, or it has expired. Check it, or send a new one."];
-            return Page();
+            var verified = await phoneSignIn.VerifyAsync(pending.Address, Input.Code, cancellationToken);
+            if (verified.IsFailure)
+            {
+                return WrongCode();
+            }
+
+            (user, firstFactor) = (verified.Value, SignInFlow.SmsMethod);
+        }
+        else
+        {
+            var verified = await emailSignIn.VerifyAsync(pending.Address, Input.Code, cancellationToken);
+            if (verified.IsFailure)
+            {
+                return WrongCode();
+            }
+
+            (user, firstFactor) = (verified.Value.User, SignInFlow.EmailMethod);
+            if (verified.Value.CredentialsRemoved)
+            {
+                // Once signed in, the person learns that the password is gone, and can choose another.
+                returnUrl = Url.Page("/SignInNewPassword", new { returnUrl })!;
+            }
         }
 
         pendingSignInCode.End(HttpContext);
-        var returnUrl = AccountLinks.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/";
-        var firstFactor = pending.Channel == SignInCodeChannel.Sms ? SignInFlow.SmsMethod : SignInFlow.EmailMethod;
-        return LocalRedirect(await signInFlow.ContinueAsync(verified.Value, pending.Persistent, provider: null, returnUrl, cancellationToken, firstFactor));
+        return LocalRedirect(await signInFlow.ContinueAsync(user, pending.Persistent, provider: null, returnUrl, cancellationToken, firstFactor));
     }
 
     public async Task<IActionResult> OnPostResendAsync(CancellationToken cancellationToken)
@@ -151,6 +168,12 @@ public sealed class SignInCodeModel(
         Channel = pending.Channel;
         Address = pending.Address;
         ReturnUrl ??= pending.ReturnUrl;
+    }
+
+    private PageResult WrongCode()
+    {
+        ErrorMessage = localizer["That code is not right, or it has expired. Check it, or send a new one."];
+        return Page();
     }
 
     private PageResult TooManyAttempts()

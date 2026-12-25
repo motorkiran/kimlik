@@ -78,6 +78,7 @@ public static class DependencyInjection
         services.AddScoped<MyAccount>();
         services.AddScoped<ApplicationSessions>();
         services.AddScoped<UserPasskeys>();
+        services.AddScoped<AddressOwnership>();
         services.AddScoped<EmailSignIn>();
         services.AddScoped<PhoneSignIn>();
         services.AddScoped<UserPhoneNumbers>();

@@ -8,8 +8,10 @@ using Kimlik.Application.Accounts;
 using Kimlik.Application.Mfa;
 using Kimlik.Domain.Users;
 using Kimlik.Server.Hosting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Options;
 
 namespace Kimlik.Server.Identity;
@@ -24,7 +26,8 @@ internal static class IdentityServiceCollectionExtensions
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
         services.AddSingleton<IConfigureOptions<CookieAuthenticationOptions>, ConfigureSessionCookie>();
 
-        // Sessions notice a changed security stamp (password reset, suspension) within this interval.
+        // Sessions notice a changed security stamp (password reset, suspension) within this interval; the hosted pages, which
+        // issue tokens and change accounts, check it on every request (see ConfigureSessionCookie).
         services.Configure<SecurityStampValidatorOptions>(options =>
         {
             options.ValidationInterval = TimeSpan.FromMinutes(5);
@@ -98,6 +101,21 @@ internal static class IdentityServiceCollectionExtensions
                     }
 
                     return signingIn(context);
+                };
+
+                var validating = options.Events.OnValidatePrincipal;
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<PageActionDescriptor>() is not null
+                        && await context.HttpContext.RequestServices.GetRequiredService<SignInManager<User>>().ValidateSecurityStampAsync(context.Principal) is null)
+                    {
+                        // Otherwise a session that a reset has just ended could still get new tokens, or add a credential.
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                        return;
+                    }
+
+                    await validating(context);
                 };
             }
             else if (name == IdentityConstants.TwoFactorUserIdScheme)

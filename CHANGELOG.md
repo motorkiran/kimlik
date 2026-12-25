@@ -4,6 +4,12 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Security
+
+- The first sign-in with an emailed code, or the first password reset, on an account whose address was never verified now removes everything that signed in to it before: password, linked logins, passkeys, authenticator, phone number and API keys, and ends its sessions. After a code, a page says so and offers to choose a new password. People who signed up with a password and then sign in with a code, instead of the verification link, choose their password again. Verified accounts keep everything.
+- The hosted pages check on every request that a session was not revoked, instead of every five minutes, and a sign-in waiting for its second factor ends when the account's credentials change.
+- The admin panel asks before it marks an address as verified, and says what that keeps.
+
 ## [0.8.2] - 2026-12-24
 
 ### Fixed

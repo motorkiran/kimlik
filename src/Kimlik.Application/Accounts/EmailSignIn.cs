@@ -8,6 +8,11 @@ using Microsoft.Extensions.Options;
 namespace Kimlik.Application.Accounts;
 
 /// <summary>
+/// Who a right code signs in, and whether other ways to sign in, set before anybody verified the address, were removed.
+/// </summary>
+public sealed record EmailCodeSignIn(User User, bool CredentialsRemoved);
+
+/// <summary>
 /// Signing in with a one-time code sent by email, a first factor like a password. Asking for a code queues the email;
 /// its handler creates the code as it sends it, so no usable code is stored. Nothing tells whether an account has the
 /// address: unknown addresses get no email, and their codes are simply wrong.
@@ -18,8 +23,8 @@ public sealed class EmailSignIn(
     IOutbox outbox,
     IAccountEmailThrottle throttle,
     IAuditLog auditLog,
-    IOptionsMonitor<AccountOptions> options,
-    TimeProvider timeProvider)
+    AddressOwnership ownership,
+    IOptionsMonitor<AccountOptions> options)
 {
     public bool Enabled => options.CurrentValue.EmailSignIn;
 
@@ -37,9 +42,11 @@ public sealed class EmailSignIn(
 
     /// <summary>
     /// The user whose code it is. A wrong code counts toward the lockout, as a wrong password does, and a locked account
-    /// takes no code; the answer is the same whatever went wrong. A right code also verifies the address.
+    /// takes no code; the answer is the same whatever went wrong. A right code also verifies the address; if nobody had before, the
+    /// account is handed to the person with the code, without what it signed in with until then
+    /// (<see cref="AddressOwnership"/>).
     /// </summary>
-    public async Task<Result<User>> VerifyAsync(string email, string code, CancellationToken cancellationToken)
+    public async Task<Result<EmailCodeSignIn>> VerifyAsync(string email, string code, CancellationToken cancellationToken)
     {
         var user = Enabled ? await userManager.FindByEmailAsync(email) : null;
         if (user is not { CanSignIn: true } || await userManager.IsLockedOutAsync(user))
@@ -58,14 +65,16 @@ public sealed class EmailSignIn(
         }
 
         await userManager.FirstFactorSucceededAsync(user);
-        if (!user.EmailConfirmed)
+        if (user.EmailConfirmed)
         {
-            user.MarkEmailVerified(timeProvider.GetUtcNow());
-            await userManager.UpdateAsync(user);
-            auditLog.Record(AuditActions.UserEmailVerified, AuditSubject.User(user.Id), actor: AuditActor.User(user.Id));
-            await context.SaveChangesAsync(cancellationToken);
+            return new EmailCodeSignIn(user, CredentialsRemoved: false);
         }
 
-        return user;
+        await using var transaction = await context.BeginTransactionAsync(cancellationToken);
+        var removed = await ownership.HandOverAsync(user, "email_code", cancellationToken);
+        auditLog.Record(AuditActions.UserEmailVerified, AuditSubject.User(user.Id), actor: AuditActor.User(user.Id));
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new EmailCodeSignIn(user, removed);
     }
 }
