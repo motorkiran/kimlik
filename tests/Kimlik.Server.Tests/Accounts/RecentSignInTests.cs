@@ -34,14 +34,13 @@ public sealed class RecentSignInTests(KimlikServerFixture server)
         using var signIn = await browser.SignInAsync(user.Email, user.Password);
         using var removed = await browser.SubmitAsync(
             await browser.GetPageAsync("/account/password"), new Dictionary<string, string> { ["RemovePassword"] = user.Password }, "#remove-password form");
-        var page = await browser.GetPageAsync("/account/password");
-        page.Text.ShouldContain("Set a password");
+        var page = await browser.GetPageAsync(url);
 
         LongAfterSigningIn();
         using var refused = await browser.SubmitAsync(page, new Dictionary<string, string> { ["Input.Password"] = NewPassword, ["Input.ConfirmPassword"] = NewPassword });
 
-        ShouldAskToSignInAgain(await Browser.ReadPageAsync(refused), "/account/password", "[name='Input.Password']");
-        ShouldAskToSignInAgain(await browser.GetPageAsync("/account/password"), "/account/password", "[name='Input.Password']");
+        ShouldAskToSignInAgain(await Browser.ReadPageAsync(refused), url, "[name='Input.Password']");
+        ShouldAskToSignInAgain(await browser.GetPageAsync(url), url, "[name='Input.Password']");
         (await HasPasswordAsync(user.Id)).ShouldBeFalse();
     }
 

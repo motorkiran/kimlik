@@ -14,7 +14,8 @@ namespace Kimlik.Server.Pages;
 /// <summary>
 /// Shown after a code sent by email signed somebody in to an account whose address nobody had verified, once what the
 /// account signed in with before is gone (<see cref="AddressOwnership"/>): it says so, and offers to choose a password.
-/// People who had signed up with a password themselves choose it here again.
+/// People who had signed up with a password themselves choose it here again. Whoever leaves the page open for long signs in
+/// again first: a stolen session must not set a password.
 /// </summary>
 [Authorize]
 [NotWhileImpersonating]
@@ -35,6 +36,8 @@ public sealed class SignInNewPasswordModel(
 
     public string ContinueUrl => AccountLinks.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/";
 
+    public bool MustSignInAgain { get; private set; }
+
     public int PasswordMinimumLength => accounts.CurrentValue.PasswordMinimumLength;
 
     public async Task<IActionResult> OnGetAsync() => await UserToAskAsync() is null ? LocalRedirect(ContinueUrl) : Page();
@@ -46,7 +49,7 @@ public sealed class SignInNewPasswordModel(
             return LocalRedirect(ContinueUrl);
         }
 
-        if (!ModelState.IsValid)
+        if (MustSignInAgain || !ModelState.IsValid)
         {
             return Page();
         }
@@ -70,10 +73,10 @@ public sealed class SignInNewPasswordModel(
         return LocalRedirect(ContinueUrl);
     }
 
-    /// <summary>The user, while they have no password and signed in recently; a stolen session must not set one.</summary>
-    private async Task<User?> UserToAskAsync() =>
-        await signInFlow.SignedInRecentlyAsync()
-        && await userManager.GetUserAsync(User) is { } user && !await userManager.HasPasswordAsync(user)
-            ? user
-            : null;
+    /// <summary>The user, while they have no password.</summary>
+    private async Task<User?> UserToAskAsync()
+    {
+        MustSignInAgain = !await signInFlow.SignedInRecentlyAsync();
+        return await userManager.GetUserAsync(User) is { } user && !await userManager.HasPasswordAsync(user) ? user : null;
+    }
 }
