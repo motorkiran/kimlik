@@ -16,7 +16,7 @@ public sealed class OutboxOptions
     /// <summary>Attempts before a message is marked as failed. Retries back off exponentially, up to an hour apart.</summary>
     public int MaxAttempts { get; set; } = 10;
 
-    /// <summary>How long delivered messages are kept before they are deleted.</summary>
+    /// <summary>How long messages are kept, once delivered or failed for good, before they are deleted.</summary>
     public TimeSpan RetentionPeriod { get; set; } = TimeSpan.FromDays(7);
 
     internal bool IsValid() =>

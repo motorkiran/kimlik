@@ -37,7 +37,7 @@ internal sealed partial class OutboxDispatcher(
                     // A full batch means more messages may be waiting.
                 }
 
-                await DeleteDeliveredMessagesAsync(stoppingToken);
+                await DeleteOldMessagesAsync(stoppingToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -98,6 +98,7 @@ internal sealed partial class OutboxDispatcher(
             if (message.Attempts >= options.Value.MaxAttempts)
             {
                 message.Status = OutboxMessageStatus.Failed;
+                message.ProcessedAt = timeProvider.GetUtcNow();
                 LogMessageFailed(logger, exception, message.Id, message.Type, message.Attempts);
             }
             else
@@ -109,7 +110,11 @@ internal sealed partial class OutboxDispatcher(
         }
     }
 
-    private async Task DeleteDeliveredMessagesAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Deletes messages that were delivered, or failed for good, longer ago than the retention period: they carry personal
+    /// data, such as phone numbers, that must not outlive the account.
+    /// </summary>
+    private async Task DeleteOldMessagesAsync(CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
         if (now < _nextCleanup)
@@ -122,7 +127,8 @@ internal sealed partial class OutboxDispatcher(
         await using var scope = scopeFactory.CreateAsyncScope();
         var cutoff = now - options.Value.RetentionPeriod;
         await scope.ServiceProvider.GetRequiredService<KimlikDbContext>().OutboxMessages
-            .Where(message => message.Status == OutboxMessageStatus.Processed && message.ProcessedAt < cutoff)
+            // Versions up to 0.8.2 did not keep when a message failed for good; its last attempt was due shortly before.
+            .Where(message => message.Status != OutboxMessageStatus.Pending && (message.ProcessedAt ?? message.NextAttemptAt) < cutoff)
             .ExecuteDeleteAsync(cancellationToken);
     }
 

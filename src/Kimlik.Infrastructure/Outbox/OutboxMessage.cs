@@ -24,6 +24,7 @@ public sealed class OutboxMessage
 
     public DateTimeOffset NextAttemptAt { get; set; }
 
+    /// <summary>When the message was delivered or failed for good.</summary>
     public DateTimeOffset? ProcessedAt { get; set; }
 
     public string? LastError { get; set; }

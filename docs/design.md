@@ -457,7 +457,7 @@ Principles:
 
 Hosted services run inside the same process and can be disabled per instance:
 
-- **Outbox dispatcher:** webhooks, emails and cache invalidation.
+- **Outbox dispatcher:** webhooks, emails and cache invalidation. Messages carry personal data, such as phone numbers, so they are deleted a week after they were delivered or failed for good (`Kimlik:Outbox:RetentionPeriod`).
 - **Webhook delivery:** retries failed deliveries.
 - **Periodic jobs:** token pruning, subscription expiration, invitation expiry, audit retention and signing key rotation.
 

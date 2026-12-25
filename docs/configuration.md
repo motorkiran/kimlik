@@ -176,7 +176,7 @@ A CAPTCHA on the forms bots go for ([design §10.10](design.md#1010-bot-protecti
 | `Kimlik:Webhooks:PollingInterval`, `Kimlik:Webhooks:BatchSize` | `00:00:05`, `20` | How often other instances' deliveries and retries are looked for, and how many at a time. |
 | `Kimlik:Outbox:PollingInterval`, `Kimlik:Outbox:BatchSize` | `00:00:05`, `20` | The same for emails and other side effects. |
 | `Kimlik:Outbox:MaxAttempts` | `10` | |
-| `Kimlik:Outbox:RetentionPeriod` | `7.00:00:00` | How long delivered messages are kept. |
+| `Kimlik:Outbox:RetentionPeriod` | `7.00:00:00` | How long messages are kept once they are delivered, or failed on every attempt. |
 
 ## Rate limits
 
