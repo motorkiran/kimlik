@@ -12,6 +12,18 @@
         <a class="button" asp-page="/SignIn" asp-route-returnUrl="@Model.ReturnUrl">@L["Continue"]</a>
     </div>
 }
+else if (Model.Email is not null)
+{
+    <h1 id="page-title">@L["Confirm your email address"]</h1>
+    <p class="lead">@L["Is {0} your address? Confirm it to finish signing up.", Model.Email]</p>
+    <form method="post" id="confirm">
+        <input type="hidden" asp-for="UserId" />
+        <input type="hidden" asp-for="Token" />
+        <input type="hidden" asp-for="ReturnUrl" />
+        <button type="submit" class="button">@L["Confirm email address"]</button>
+    </form>
+    <p class="hint">@L["If you did not sign up, ignore this and close the page. Somebody else entered your address, and confirming it would let them use it."]</p>
+}
 else
 {
     <h1 id="page-title">@L["Confirm your email address"]</h1>

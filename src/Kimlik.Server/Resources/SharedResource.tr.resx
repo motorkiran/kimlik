@@ -1063,4 +1063,13 @@
   <data name="Go on without a password" xml:space="preserve">
     <value>Şifresiz devam et</value>
   </data>
+  <data name="Is {0} your address? Confirm it to finish signing up." xml:space="preserve">
+    <value>{0} adresi sizin mi? Kaydınızı tamamlamak için doğrulayın.</value>
+  </data>
+  <data name="Confirm email address" xml:space="preserve">
+    <value>E-posta adresimi doğrula</value>
+  </data>
+  <data name="If you did not sign up, ignore this and close the page. Somebody else entered your address, and confirming it would let them use it." xml:space="preserve">
+    <value>Siz kaydolmadıysanız bunu yok sayıp sayfayı kapatın. Adresinizi bir başkası girmiştir; doğrularsanız o kişi adresinizi kullanabilir.</value>
+  </data>
 </root>

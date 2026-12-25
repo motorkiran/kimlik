@@ -1,5 +1,6 @@
 using System.Net;
 using Kimlik.Server.Tests.Oidc;
+using Microsoft.EntityFrameworkCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Kimlik.Server.Tests.Accounts;
@@ -18,8 +19,16 @@ public sealed class AccountEmailTests(KimlikServerFixture server)
         var message = await server.Emails.WaitForAsync(email, "Confirm your email address");
         message.HtmlBody.ShouldContain("Hi Grace,");
 
+        // Opening the link changes nothing, since mail scanners and previews open links too.
         var page = await browser.GetPageAsync(CapturingEmailSender.LinkIn(message));
-        page.Text.ShouldContain("Your email address is confirmed.");
+        page.Text.ShouldContain($"Is {email} your address?");
+        page.Text.ShouldContain("If you did not sign up, ignore this and close the page.");
+        (await IsVerifiedAsync(email)).ShouldBeFalse();
+
+        var confirmed = await Browser.ReadPageAsync(await browser.SubmitAsync(page));
+        confirmed.Text.ShouldContain("Your email address is confirmed.");
+        (await IsVerifiedAsync(email)).ShouldBeTrue();
+        (await browser.GetPageAsync(CapturingEmailSender.LinkIn(message))).Text.ShouldContain("Your email address is confirmed.");
 
         using var signIn = await browser.SignInAsync(email, TestUsers.Password);
         signIn.Headers.Location!.ToString().ShouldBe("/signin/passkey?returnUrl=%2F");
@@ -152,7 +161,8 @@ public sealed class AccountEmailTests(KimlikServerFixture server)
         await browser.SubmitAsync(page, new Dictionary<string, string> { ["Input.Email"] = user.Email });
 
         var link = CapturingEmailSender.LinkIn(await server.Emails.WaitForAsync(user.Email, "Confirm your email address"));
-        (await browser.GetPageAsync(link)).Text.ShouldContain("Your email address is confirmed.");
+        var confirmed = await Browser.ReadPageAsync(await browser.SubmitAsync(await browser.GetPageAsync(link)));
+        confirmed.Text.ShouldContain("Your email address is confirmed.");
     }
 
     [Fact]
@@ -164,7 +174,12 @@ public sealed class AccountEmailTests(KimlikServerFixture server)
         var page = await browser.GetPageAsync($"/verify-email?userId={user.Id}&token=forged");
 
         page.Text.ShouldContain("This link is invalid or has expired.");
+        page.Text.ShouldNotContain(user.Email);
+        page.Document.QuerySelector("form").ShouldBeNull();
     }
+
+    private Task<bool> IsVerifiedAsync(string email) =>
+        server.QueryDatabaseAsync(context => context.Users.Where(user => user.Email == email).Select(user => user.EmailConfirmed).SingleAsync());
 
     private static async Task SignUpAsync(Browser browser, string email)
     {
