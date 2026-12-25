@@ -76,6 +76,24 @@ public sealed partial class AddressOwnerTests(KimlikServerFixture server)
         done.Headers.Location!.OriginalString.ShouldBe("/account");
     }
 
+    /// <summary>The offer speaks of the password, which is gone, and a passkey added first would seem to be removed with it.</summary>
+    [Fact]
+    public async Task OwnerOfTheAddress_LearnsWhatWasRemoved_BeforeAPasskeyIsOffered()
+    {
+        var user = await server.CreateUserAsync(emailConfirmed: false, passkeyOffered: false);
+        using var owner = new Browser(server);
+
+        using var signedIn = await SignInWithCodeAsync(owner, user.Email);
+        signedIn.Headers.Location!.OriginalString.ShouldBe("/signin/new-password?returnUrl=%2F");
+        using var chosen = await owner.SubmitAsync(await owner.GetPageAsync(signedIn.Headers.Location.OriginalString), new Dictionary<string, string>
+        {
+            ["Input.Password"] = NewPassword,
+            ["Input.ConfirmPassword"] = NewPassword,
+        });
+
+        chosen.Headers.Location!.OriginalString.ShouldBe("/signin/passkey?returnUrl=%2F");
+    }
+
     [Fact]
     public async Task PasswordReset_LeavesOnlyTheNewPassword_OnAnUnverifiedAccount()
     {

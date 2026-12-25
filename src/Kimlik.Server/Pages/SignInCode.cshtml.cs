@@ -95,6 +95,7 @@ public sealed class SignInCodeModel(
         }
 
         var returnUrl = AccountLinks.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/";
+        var credentialsRemoved = false;
         User user;
         string firstFactor;
         if (pending.Channel == SignInCodeChannel.Sms)
@@ -116,15 +117,18 @@ public sealed class SignInCodeModel(
             }
 
             (user, firstFactor) = (verified.Value.User, SignInFlow.EmailMethod);
-            if (verified.Value.CredentialsRemoved)
+            credentialsRemoved = verified.Value.CredentialsRemoved;
+            if (credentialsRemoved)
             {
-                // Once signed in, the person learns that the password is gone, and can choose another.
+                // Once signed in, the person learns that the password is gone, and can choose another. A passkey is offered
+                // after that, or it would seem to be removed too.
                 returnUrl = Url.Page("/SignInNewPassword", new { returnUrl })!;
             }
         }
 
         pendingSignInCode.End(HttpContext);
-        return LocalRedirect(await signInFlow.ContinueAsync(user, pending.Persistent, provider: null, returnUrl, cancellationToken, firstFactor));
+        return LocalRedirect(await signInFlow.ContinueAsync(
+            user, pending.Persistent, provider: null, returnUrl, cancellationToken, firstFactor, offerPasskey: !credentialsRemoved));
     }
 
     public async Task<IActionResult> OnPostResendAsync(CancellationToken cancellationToken)

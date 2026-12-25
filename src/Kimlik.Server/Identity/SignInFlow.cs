@@ -130,6 +130,7 @@ public sealed class SignInFlow(
     /// <paramref name="provider"/>: starts the session, or holds it for the second factor. A provider that verified
     /// several factors itself (<paramref name="multiFactorAtProvider"/>), as an organization's may, completes both. Returns
     /// where the browser goes next, which is the organization's provider instead when the user must sign in there.
+    /// <paramref name="offerPasskey"/> is off when the page at <paramref name="returnUrl"/> makes the offer itself.
     /// </summary>
     public async Task<string> ContinueAsync(
         User user,
@@ -138,7 +139,8 @@ public sealed class SignInFlow(
         string returnUrl,
         CancellationToken cancellationToken,
         string? firstFactor = null,
-        bool multiFactorAtProvider = false)
+        bool multiFactorAtProvider = false,
+        bool offerPasskey = true)
     {
         if (await SingleSignOnPathAsync(user, provider, returnUrl, cancellationToken) is { } singleSignOn)
         {
@@ -157,11 +159,11 @@ public sealed class SignInFlow(
         {
             case SignInStep.FirstFactor:
                 await CompleteAsync(user, persistent, first, provider, cancellationToken);
-                return provider is null ? await OfferPasskeyAsync(user, returnUrl) : returnUrl;
+                return provider is null && offerPasskey ? await OfferPasskeyAsync(user, returnUrl) : returnUrl;
 
             case SignInStep.TrustedBrowser:
                 await CompleteAsync(user, persistent, MultiFactorMethod, provider, cancellationToken, first);
-                return provider is null ? await OfferPasskeyAsync(user, returnUrl) : returnUrl;
+                return provider is null && offerPasskey ? await OfferPasskeyAsync(user, returnUrl) : returnUrl;
 
             default:
                 await DeferAsync(user, persistent, step, provider, first);

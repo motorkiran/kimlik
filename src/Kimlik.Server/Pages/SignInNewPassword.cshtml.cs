@@ -70,7 +70,7 @@ public sealed class SignInNewPasswordModel(
 
         // Setting a password updates the security stamp.
         await signInFlow.RenewAsync();
-        return LocalRedirect(ContinueUrl);
+        return LocalRedirect(await signInFlow.OfferPasskeyAsync(user, ContinueUrl));
     }
 
     /// <summary>The user, while they have no password.</summary>
