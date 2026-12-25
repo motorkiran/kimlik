@@ -12,7 +12,7 @@ Kimlik is one ASP.NET Core application and a PostgreSQL database. This guide cov
 
 ## The image
 
-Each release publishes an image for amd64 and arm64: `ghcr.io/motorkiran/kimlik:<version>`, such as `ghcr.io/motorkiran/kimlik:0.8.2`. It is a chiseled Ubuntu image that runs as a non-root user and listens on port 8080. Pin a version, and read the [changelog](../CHANGELOG.md) before moving to another.
+Each release publishes an image for amd64 and arm64: `ghcr.io/motorkiran/kimlik:<version>`, such as `ghcr.io/motorkiran/kimlik:0.8.3`. It is a chiseled Ubuntu image that runs as a non-root user and listens on port 8080. Pin a version, and read the [changelog](../CHANGELOG.md) before moving to another.
 
 To build one from source instead:
 
@@ -35,7 +35,7 @@ docker run -d --name kimlik -p 127.0.0.1:8080:8080 \
   -e Kimlik__Bootstrap__AdminEmail=you@example.com \
   -e Kimlik__Bootstrap__AdminPassword=… \
   -e ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
-  ghcr.io/motorkiran/kimlik:0.8.2
+  ghcr.io/motorkiran/kimlik:0.8.3
 ```
 
 `-p 127.0.0.1:8080:8080` keeps the port to the machine itself, where the reverse proxy runs. Without the address, Docker opens it on every network interface, often past the host's firewall, and callers could go around the proxy: see [Behind a reverse proxy](#behind-a-reverse-proxy).
@@ -93,7 +93,7 @@ The proxy must pass WebSocket connections on `/_blazor` through, for the admin p
 By default Kimlik migrates the database at startup, under a PostgreSQL advisory lock, so several instances can start at once. To migrate as a separate deployment step instead, set `Kimlik__Database__MigrateOnStartup=false` and run the image with the `migrate` argument before rolling out:
 
 ```bash
-docker run --rm -e ConnectionStrings__Kimlik=… -e Kimlik__Security__MasterKey=… -e Kimlik__Server__PublicUrl=… ghcr.io/motorkiran/kimlik:0.8.2 migrate
+docker run --rm -e ConnectionStrings__Kimlik=… -e Kimlik__Security__MasterKey=… -e Kimlik__Server__PublicUrl=… ghcr.io/motorkiran/kimlik:0.8.3 migrate
 ```
 
 ## Upgrading

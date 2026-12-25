@@ -28,7 +28,7 @@ body:
     attributes:
       label: Version
       description: The release, image tag or commit you ran.
-      placeholder: 0.8.2
+      placeholder: 0.8.3
     validations:
       required: true
   - type: dropdown

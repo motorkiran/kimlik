@@ -4,6 +4,18 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-25
+
+Security fixes for every earlier version. **Upgrade every installation**, in this order:
+
+1. Compare your settings with `compose.yaml`, unless `Kimlik:Server:PublicUrl` is a localhost address. Private addresses and names inside your network count as public. If neither point applies, the configuration needs no change.
+   - `Kimlik:Security:MasterKey` is the key published there: set `Kimlik__Security__AllowPublishedMasterKey=true`, or Kimlik does not start. Do not just change the key, which would leave the stored data unreadable.
+   - `Kimlik:Bootstrap:AdminPassword` is the password published there: remove `Kimlik:Bootstrap:AdminEmail` and `Kimlik:Bootstrap:AdminPassword`. If an administrator ever had that password, change it, also when the settings are long gone: Kimlik only sees the settings.
+2. Make sure that only the reverse proxy reaches Kimlik's port, for example with `-p 127.0.0.1:8080:8080` instead of `-p 8080:8080`.
+3. If `Kimlik:Accounts:RequireVerifiedEmail` is `false`, ask people to confirm their address with the link Kimlik sends (`/verify-email/resend` sends another), or mark addresses you know as verified. Whoever uses an emailed code or a password reset before that starts afresh, as described below.
+4. Back up the database and start the new image on every instance. The database schema stays the same, so 0.8.2 still runs on it. Sessions, app sign-ins, tokens and API keys survive; only somebody who is between their password and their second factor at that moment starts again.
+5. If you set `AllowPublishedMasterKey`, plan the [replacement of the key](docs/deployment.md#replacing-the-published-master-key). Everyone signs in again after that.
+
 ### Added
 
 - `compose.production.yaml` runs Kimlik and PostgreSQL on one host behind a reverse proxy, with every secret from the environment.
@@ -16,11 +28,16 @@ All notable changes to Kimlik are recorded here. The format follows [Keep a Chan
 - Kimlik refuses to start with the master key or the administrator password published in `compose.yaml` when `Kimlik:Server:PublicUrl` is not this machine. An installation that already runs with the published key sets `Kimlik:Security:AllowPublishedMasterKey` to `true` to keep starting; the [deployment guide](docs/deployment.md#replacing-the-published-master-key) describes how to replace the key. The quick start on localhost works as before.
 - An administrator who signs in as a user can no longer connect an account at another provider, set up a second factor during sign-in or accept an invitation for that user. When an app asks for a second factor that the administrator did not use, Kimlik says that only the user can go on.
 - Marking a user's address as verified and sending them a password reset are refused, as other changes are, when the user has system permissions that the caller does not.
-- On the hosted pages, connecting an account at another provider, setting a first password and setting up an authenticator app take a sign-in within the last ten minutes, as adding a passkey or a phone number already did. Otherwise the page asks to sign in again and goes on from there.
+- On the hosted pages, connecting an account at another provider, setting a first password and setting up an authenticator app, also on the way to an app that asks for a second factor, take a sign-in within the last ten minutes, as adding a passkey or a phone number already did. Otherwise the page asks to sign in again and goes on from there.
+- The anti-forgery cookie of the hosted pages is marked `Secure` over HTTPS. Plain HTTP on localhost works as before.
 - The deployment guide publishes Kimlik's port on `127.0.0.1` only, and explains why nothing but the reverse proxy may reach it. If you followed the earlier example, change `-p 8080:8080` to `-p 127.0.0.1:8080:8080`.
 - The personal data export no longer includes the IP address and browser of administrators and clients who acted on the account.
 - Emails, texts and other outbox messages that failed on every attempt are deleted after `Kimlik:Outbox:RetentionPeriod`, as delivered ones are. They stayed for good, with the phone number they were for.
 - The admin panel asks before it marks an address as verified, and says what that keeps.
+
+### Fixed
+
+- Leaving the repeated password empty showed a half English message on Turkish pages.
 
 ## [0.8.2] - 2026-12-24
 
