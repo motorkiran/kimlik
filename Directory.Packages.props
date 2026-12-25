@@ -27,7 +27,7 @@
     <PackageVersion Include="OpenIddict.EntityFrameworkCore.Models" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Server" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Validation" Version="7.10.1" />
-    <PackageVersion Include="QRCoder" Version="1.8.1" />
+    <PackageVersion Include="QRCoder" Version="1.10.0" />
     <!-- Not referenced directly: pinned for the fix of CVE-2026-128145, since IdentityModel pulls in an older one. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Not referenced directly: MudBlazor and the tests pull in an older one with GHSA-rqwp-67g9-2w53. -->
